@@ -30,7 +30,7 @@ abstract class ValidateApiTokensTask : DefaultTask() {
 
   @get:InputFile
   @get:PathSensitive(PathSensitivity.RELATIVE)
-  @Optional
+  @get:Optional
   abstract val googleServicesJson: RegularFileProperty
 
   @TaskAction
