@@ -1,10 +1,6 @@
 name: Build
 
 on:
-  push:
-    branches:
-      - '**'
-  pull_request:
   workflow_dispatch:
     inputs:
       app_id:
@@ -30,7 +26,7 @@ on:
       create_release:
         description: Create a release with ALL variants (FULL+FOSS × none+hms+foss)
         required: true
-        default: false
+        default: true
         type: boolean
 
 permissions:
@@ -44,19 +40,21 @@ jobs:
   prepare-build-source:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
 
     outputs:
       app_version: ${{ steps.build-info.outputs.app_version }}
       source_sha: ${{ steps.build-info.outputs.source_sha }}
       create_release: ${{ github.event.inputs.create_release || 'false' }}
+      build_matrix: ${{ steps.set-matrix.outputs.matrix }}
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          lfs: false
-          submodules: false
+          lfs: true
+          submodules: recursive
 
       - name: Pull latest branch changes
         if: github.event_name != 'pull_request'
@@ -68,75 +66,6 @@ jobs:
           echo "app_version=$(scripts/read-property.sh version.properties version.app)" >> "$GITHUB_OUTPUT"
           echo "source_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "create_release=${{ github.event.inputs.create_release || 'false' }}" >> "$GITHUB_OUTPUT"
-
-  build-matrix:
-    needs: prepare-build-source
-    runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # When create_release=false (push/PR): only latest arm64 FOSS
-          # When create_release=true: all variants × all extensions × both editions
-          - { create_release: "false", sdk_variant: "latest", abi: "arm64", edition: "foss", extension: "foss", build_mode: "FOSS" }
-          - { create_release: "true",  sdk_variant: "legacy",   abi: "arm64", edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "legacy",   abi: "arm64", edition: "full", extension: "hms",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "legacy",   abi: "arm64", edition: "foss", extension: "foss", build_mode: "FOSS" }
-          - { create_release: "true",  sdk_variant: "lollipop", abi: "arm64", edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "lollipop", abi: "arm64", edition: "full", extension: "hms",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "lollipop", abi: "arm64", edition: "foss", extension: "foss", build_mode: "FOSS" }
-          - { create_release: "true",  sdk_variant: "marshmallow", abi: "arm64", edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "marshmallow", abi: "arm64", edition: "full", extension: "hms",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "marshmallow", abi: "arm64", edition: "foss", extension: "foss", build_mode: "FOSS" }
-          - { create_release: "true",  sdk_variant: "nop",      abi: "arm64", edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "nop",      abi: "arm64", edition: "full", extension: "hms",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "nop",      abi: "arm64", edition: "foss", extension: "foss", build_mode: "FOSS" }
-          - { create_release: "true",  sdk_variant: "qrs",      abi: "arm64", edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "qrs",      abi: "arm64", edition: "full", extension: "hms",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "qrs",      abi: "arm64", edition: "foss", extension: "foss", build_mode: "FOSS" }
-          - { create_release: "true",  sdk_variant: "latest",   abi: "arm64", edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "latest",   abi: "arm64", edition: "full", extension: "hms",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "latest",   abi: "arm64", edition: "foss", extension: "foss", build_mode: "FOSS" }
-          # Multi-ABI for release builds
-          - { create_release: "true",  sdk_variant: "legacy",   abi: "arm32", edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "legacy",   abi: "x86",   edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "legacy",   abi: "x64",   edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "lollipop", abi: "arm32", edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "lollipop", abi: "x86",   edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "lollipop", abi: "x64",   edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "marshmallow", abi: "arm32", edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "marshmallow", abi: "x86",   edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "marshmallow", abi: "x64",   edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "nop",      abi: "arm32", edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "nop",      abi: "x86",   edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "nop",      abi: "x64",   edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "qrs",      abi: "arm32", edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "qrs",      abi: "x86",   edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "qrs",      abi: "x64",   edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "latest",   abi: "arm32", edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "latest",   abi: "arm32", edition: "full", extension: "hms",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "latest",   abi: "x86",   edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "latest",   abi: "x86",   edition: "full", extension: "hms",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "latest",   abi: "x64",   edition: "full", extension: "none",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "latest",   abi: "x64",   edition: "full", extension: "hms",  build_mode: "FULL" }
-          - { create_release: "true",  sdk_variant: "latest",   abi: "arm32", edition: "foss", extension: "foss", build_mode: "FOSS" }
-          - { create_release: "true",  sdk_variant: "latest",   abi: "x86",   edition: "foss", extension: "foss", build_mode: "FOSS" }
-          - { create_release: "true",  sdk_variant: "latest",   abi: "x64",   edition: "foss", extension: "foss", build_mode: "FOSS" }
-
-    steps:
-      - name: Check matrix condition
-        if: ${{ matrix.create_release != needs.prepare-build-source.outputs.create_release }}
-        run: |
-          echo "Skipping matrix entry (create_release mismatch)"
-          exit 0
-
-      - name: Check out repository
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.prepare-build-source.outputs.source_sha }}
-          lfs: true
-          submodules: recursive
 
       - name: Fetch Opusfile version history
         run: |
@@ -150,51 +79,6 @@ jobs:
             git -C "$OPUSFILE_DIR" fetch --tags origin
           fi
           git -C "$OPUSFILE_DIR" describe --tags --match 'v*'
-
-      - name: Configure app properties
-        env:
-          APP_ID: ${{ github.event.inputs.app_id || 'org.thunderdog.challegram' }}
-          APP_NAME: ${{ github.event.inputs.app_name || 'Telegram X' }}
-          APP_DOWNLOAD_URL: ${{ github.event.inputs.app_download_url || format('{0}/{1}/releases', github.server_url, github.repository) }}
-          APP_SOURCES_URL: ${{ github.event.inputs.app_sources_url || format('{0}/{1}', github.server_url, github.repository) }}
-          TGX_EXTENSION: ${{ matrix.extension }}
-          TGX_EDITION: ${{ matrix.edition }}
-          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
-          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          : "${APP_ID:?APP_ID is required}"
-          : "${APP_NAME:?APP_NAME is required}"
-          : "${APP_DOWNLOAD_URL:?GitHub releases URL is unavailable}"
-          : "${APP_SOURCES_URL:?GitHub repository URL is unavailable}"
-          : "${TGX_EXTENSION:?TGX_EXTENSION is required}"
-          : "${TELEGRAM_API_ID:?Set the TELEGRAM_API_ID Actions secret}"
-          : "${TELEGRAM_API_HASH:?Set the TELEGRAM_API_HASH Actions secret}"
-          : "${ANDROID_KEYSTORE_BASE64:?Set the ANDROID_KEYSTORE_BASE64 Actions secret}"
-          : "${ANDROID_KEYSTORE_PASSWORD:?Set the ANDROID_KEYSTORE_PASSWORD Actions secret}"
-          : "${ANDROID_KEY_ALIAS:?Set the ANDROID_KEY_ALIAS Actions secret}"
-          : "${ANDROID_KEY_PASSWORD:?Set the ANDROID_KEY_PASSWORD Actions secret}"
-          printf 'app.id=%s\napp.name=%s\napp.download_url=%s\napp.sources_url=%s\ntgx.extension=%s\ntgx.edition=%s\ntelegram.api_id=%s\ntelegram.api_hash=%s\n' \
-            "$APP_ID" \
-            "$APP_NAME" \
-            "$APP_DOWNLOAD_URL" \
-            "$APP_SOURCES_URL" \
-            "$TGX_EXTENSION" \
-            "$TGX_EDITION" \
-            "$TELEGRAM_API_ID" \
-            "$TELEGRAM_API_HASH" > local.properties
-          KEYSTORE_FILE="$RUNNER_TEMP/release-keystore.jks"
-          KEYSTORE_PROPERTIES="$RUNNER_TEMP/keystore.properties"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
-          printf 'keystore.file=%s\nkeystore.password=%s\nkey.alias=%s\nkey.password=%s\n' \
-            "$KEYSTORE_FILE" \
-            "$ANDROID_KEYSTORE_PASSWORD" \
-            "$ANDROID_KEY_ALIAS" \
-            "$ANDROID_KEY_PASSWORD" > "$KEYSTORE_PROPERTIES"
-          printf 'keystore.file=%s\n' "$KEYSTORE_PROPERTIES" >> local.properties
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -219,9 +103,150 @@ jobs:
           TERM: xterm
         run: scripts/setup-rust.sh
 
-      - name: Configure local properties
+      - name: Configure local properties (SDK/Rust paths)
         run: |
           printf 'sdk.dir=%s\nrust.dir=%s\n' "$ANDROID_HOME" "$(rustup show home)" >> local.properties
+
+      - name: Prepare keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KEYSTORE_FILE="$RUNNER_TEMP/release-keystore.jks"
+          KEYSTORE_PROPERTIES="$RUNNER_TEMP/keystore.properties"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          printf 'keystore.file=%s\nkeystore.password=%s\nkey.alias=%s\nkey.password=%s\n' \
+            "$KEYSTORE_FILE" \
+            "$ANDROID_KEYSTORE_PASSWORD" \
+            "$ANDROID_KEY_ALIAS" \
+            "$ANDROID_KEY_PASSWORD" > "$KEYSTORE_PROPERTIES"
+          printf 'keystore.file=%s\n' "$KEYSTORE_PROPERTIES" >> local.properties
+
+      - name: Prepare Telegram API credentials
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          printf 'telegram.api_id=%s\ntelegram.api_hash=%s\n' "$TELEGRAM_API_ID" "$TELEGRAM_API_HASH" >> local.properties
+
+      - name: Prepare app properties
+        env:
+          APP_ID: ${{ github.event.inputs.app_id || 'org.thunderdog.challegram' }}
+          APP_NAME: ${{ github.event.inputs.app_name || 'Telegram X' }}
+          APP_DOWNLOAD_URL: ${{ github.event.inputs.app_download_url || format('{0}/{1}/releases', github.server_url, github.repository) }}
+          APP_SOURCES_URL: ${{ github.event.inputs.app_sources_url || format('{0}/{1}', github.server_url, github.repository) }}
+        run: |
+          printf 'app.id=%s\napp.name=%s\napp.download_url=%s\napp.sources_url=%s\n' \
+            "$APP_ID" \
+            "$APP_NAME" \
+            "$APP_DOWNLOAD_URL" \
+            "$APP_SOURCES_URL" >> local.properties
+
+      - name: Upload prepared source
+        uses: actions/upload-artifact@v4
+        with:
+          name: prepared-source
+          path: |
+            ./*
+            ./.*
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Generate build matrix
+        id: set-matrix
+        run: |
+          CREATE_RELEASE="${{ github.event.inputs.create_release || 'false' }}"
+
+          if [[ "$CREATE_RELEASE" == "true" ]]; then
+            # Full release matrix: all variants × all extensions × both editions
+            cat << 'EOF' > /tmp/matrix.json
+            {
+              "include": [
+                { "sdk_variant": "legacy", "abi": "arm64", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "legacy", "abi": "arm64", "edition": "full", "extension": "hms", "build_mode": "FULL" },
+                { "sdk_variant": "legacy", "abi": "arm64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" },
+                { "sdk_variant": "lollipop", "abi": "arm64", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "lollipop", "abi": "arm64", "edition": "full", "extension": "hms", "build_mode": "FULL" },
+                { "sdk_variant": "lollipop", "abi": "arm64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" },
+                { "sdk_variant": "marshmallow", "abi": "arm64", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "marshmallow", "abi": "arm64", "edition": "full", "extension": "hms", "build_mode": "FULL" },
+                { "sdk_variant": "marshmallow", "abi": "arm64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" },
+                { "sdk_variant": "nop", "abi": "arm64", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "nop", "abi": "arm64", "edition": "full", "extension": "hms", "build_mode": "FULL" },
+                { "sdk_variant": "nop", "abi": "arm64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" },
+                { "sdk_variant": "qrs", "abi": "arm64", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "qrs", "abi": "arm64", "edition": "full", "extension": "hms", "build_mode": "FULL" },
+                { "sdk_variant": "qrs", "abi": "arm64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" },
+                { "sdk_variant": "latest", "abi": "arm64", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "latest", "abi": "arm64", "edition": "full", "extension": "hms", "build_mode": "FULL" },
+                { "sdk_variant": "latest", "abi": "arm64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" },
+                { "sdk_variant": "legacy", "abi": "arm32", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "legacy", "abi": "x86", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "legacy", "abi": "x64", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "lollipop", "abi": "arm32", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "lollipop", "abi": "x86", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "lollipop", "abi": "x64", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "marshmallow", "abi": "arm32", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "marshmallow", "abi": "x86", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "marshmallow", "abi": "x64", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "nop", "abi": "arm32", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "nop", "abi": "x86", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "nop", "abi": "x64", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "qrs", "abi": "arm32", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "qrs", "abi": "x86", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "qrs", "abi": "x64", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "latest", "abi": "arm32", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "latest", "abi": "arm32", "edition": "full", "extension": "hms", "build_mode": "FULL" },
+                { "sdk_variant": "latest", "abi": "x86", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "latest", "abi": "x86", "edition": "full", "extension": "hms", "build_mode": "FULL" },
+                { "sdk_variant": "latest", "abi": "x64", "edition": "full", "extension": "none", "build_mode": "FULL" },
+                { "sdk_variant": "latest", "abi": "x64", "edition": "full", "extension": "hms", "build_mode": "FULL" },
+                { "sdk_variant": "latest", "abi": "arm32", "edition": "foss", "extension": "foss", "build_mode": "FOSS" },
+                { "sdk_variant": "latest", "abi": "x86", "edition": "foss", "extension": "foss", "build_mode": "FOSS" },
+                { "sdk_variant": "latest", "abi": "x64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" }
+              ]
+            }
+            EOF
+          else
+            # Push/PR: only latest arm64 FOSS
+            cat << 'EOF' > /tmp/matrix.json
+            {
+              "include": [
+                { "sdk_variant": "latest", "abi": "arm64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" }
+              ]
+            }
+            EOF
+          fi
+          MATRIX=$(cat /tmp/matrix.json)
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          echo "Generated matrix: $MATRIX"
+
+  build-matrix:
+    needs: prepare-build-source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare-build-source.outputs.build_matrix) }}
+
+    steps:
+      - name: Download prepared source
+        uses: actions/download-artifact@v4
+        with:
+          name: prepared-source
+          path: .
+
+      - name: Configure variant properties
+        env:
+          TGX_EXTENSION: ${{ matrix.extension }}
+          TGX_EDITION: ${{ matrix.edition }}
+        run: |
+          : "${TGX_EXTENSION:?TGX_EXTENSION is required}"
+          printf 'tgx.extension=%s\ntgx.edition=%s\n' \
+            "$TGX_EXTENSION" \
+            "$TGX_EDITION" >> local.properties
 
       - name: Build ${{ matrix.sdk_variant }} ${{ matrix.build_mode }} (${{ matrix.extension }}) for ${{ matrix.abi }}
         env:
@@ -231,7 +256,8 @@ jobs:
           EXTENSION: ${{ matrix.extension }}
           ABI: ${{ matrix.abi }}
         run: |
-          scripts/build-apk.sh --${{ matrix.build_mode | lower }} --variant "$SDK_VARIANT" --abi "$ABI"
+          BUILD_MODE_LOWER=$(echo "$BUILD_MODE" | tr '[:upper:]' '[:lower:]')
+          scripts/build-apk.sh --$BUILD_MODE_LOWER --variant "$SDK_VARIANT" --abi "$ABI"
 
       - name: Upload signed APKs
         uses: actions/upload-artifact@v4
@@ -256,11 +282,9 @@ jobs:
       - name: Download all signed release APKs
         uses: actions/download-artifact@v4
         with:
-          pattern: *-*-*-*
+          pattern: "*-*-*-*"
           path: release-apk
           merge-multiple: true
-        # Artifact names follow pattern: sdk_variant-build_mode-extension-abi
-        # e.g., latest-FOSS-foss-arm64, latest-FULL-none-arm64, legacy-FULL-hms-arm64
 
       - name: Publish GitHub release with all variants
         env:
@@ -286,16 +310,9 @@ jobs:
             -f "sha=$SOURCE_SHA"
 
           # Create release with all APKs
+          printf 'Automated signed build from %s.\n\n**Includes:**\n- **SDK Variants**: legacy, lollipop, marshmallow, nop, qrs, latest\n- **Editions**: FULL (Google Play Services, Firebase, Play Integrity, Billing) + FOSS (WebSocket push, no proprietary deps)\n- **Extensions**: none, hms, foss\n- **ABIs**: arm64-v8a, armeabi-v7a, x86, x86_64 (latest only for multi-ABI)\n\nTotal: %d APKs\n' "$SOURCE_SHA" "${#APKS[@]}" > /tmp/release_notes.md
           gh release create "$TAG" "${APKS[@]}" \
             --repo "$GITHUB_REPOSITORY" \
             --title "Telegram X $TAG (All Variants)" \
-            --notes "Automated signed build from $SOURCE_SHA.
-
-**Includes:**
-- **SDK Variants**: legacy, lollipop, marshmallow, nop, qrs, latest
-- **Editions**: FULL (Google Play Services, Firebase, Play Integrity, Billing) + FOSS (WebSocket push, no proprietary deps)
-- **Extensions**: none, hms, foss
-- **ABIs**: arm64-v8a, armeabi-v7a, x86, x86_64 (latest only for multi-ABI)
-
-Total: ${#APKS[@]} APKs" \
+            --notes-file /tmp/release_notes.md \
             --prerelease
