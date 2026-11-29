@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:installLocation="auto">
+
+  <application>
+    <!-- FOSS Push Notification Service -->
+    <service
+      android:name="tgx.extension.foss.FossPushService"
+      android:enabled="true"
+      android:exported="false"
+      android:foregroundServiceType="dataSync"
+      android:stopWithTask="false">
+      <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="Telegram X FOSS is a messaging app. Users expect to receive instant new message notifications via WebSocket-based push service. A foreground service is required for maintaining the persistent WebSocket connection to Telegram's push servers." />
+    </service>
+
+    <!-- Boot receiver to restart push service on device boot -->
+    <receiver
+      android:name="tgx.extension.foss.FossBootReceiver"
+      android:enabled="true"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

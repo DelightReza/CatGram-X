@@ -36,5 +36,11 @@ app.download_url=https://telegram.org/dlx
 telegram.api_id=94575
 telegram.api_hash=a3406de8d171bb422bb6ddf3bbd800e2
 
-## Extension module to apply. One of: none, hms
+## Extension module to apply. One of: none, hms, foss
+# foss - FOSS notification service (WebSocket-based, no proprietary dependencies)
 tgx.extension=none
+
+## Build edition. One of: full, foss
+# full - includes Google Play Services, Firebase, Play Integrity, etc.
+# foss - Free and Open Source build without proprietary dependencies
+tgx.edition=full

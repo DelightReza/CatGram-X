@@ -40,8 +40,14 @@ fun resolveGradleProperty(name: String): String? {
 }
 
 val extension = resolveGradleProperty("tgx.extension") ?: "none"
-if (extension != "none" && extension != "hms") {
+if (extension != "none" && extension != "hms" && extension != "foss") {
   error("Unknown extension: ${extension}")
 }
 extra["huawei"] = (extension == "hms")
 extra["extension"] = extension
+
+val edition = resolveGradleProperty("tgx.edition") ?: "full"
+if (edition != "foss" && edition != "full") {
+  error("Unknown edition: ${edition} (expected: foss or full)")
+}
+extra["edition"] = edition

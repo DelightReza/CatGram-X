@@ -34,7 +34,9 @@ include(
   ":vkryl:core",
 
   ":extension:bridge",
-  ":extension:${extra["extension"]}",
+  ":extension:none",
+  ":extension:hms",
+  ":extension:foss",
 
   ":stub:fingerprint",
 
