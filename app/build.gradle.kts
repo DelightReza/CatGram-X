@@ -636,12 +636,12 @@ android {
   }
   productFlavors {
     // FOSS-only build (no edition dimension)
-    buildConfigBool("FOSS_BUILD", true)
 
     Sdk.VARIANTS.forEach { (sdkIndex, variant) ->
       create(variant.flavor) {
         dimension = "SDK"
         isDefault = sdkIndex == Sdk.LATEST
+        buildConfigBool("FOSS_BUILD", true)
 
         Sdk.VARIANTS.forEach { (subSdkIndex, subVariant) ->
           buildConfigBool("${subVariant.flavor.uppercase()}_FLAVOR", sdkIndex == subSdkIndex)
@@ -1229,6 +1229,6 @@ androidComponents {
     ))
 
     // Add foss extension dependency
-    variant.dependencies.add("implementation", project(":extension:$editionExtension"))
+    (variant.dependencies as org.gradle.api.artifacts.dsl.DependencyHandler).add("implementation", project(":extension:$editionExtension"))
   }
 }
