@@ -173,8 +173,8 @@ jobs:
           BUILD_TYPE="${{ github.event.inputs.build_type || 'full' }}"
 
           if [[ "$BUILD_TYPE" == "full" ]]; then
-            # FOSS-only matrix: all SDK variants × arm64 + multi-ABI for latest
-            cat > /tmp/gen_matrix.py << 'PYEOF'
+            # FOSS-only matrix: all SDK variants x arm64 + multi-ABI for latest
+            python3 << 'EOF'
 import json
 matrix = {
   "include": [
@@ -189,22 +189,22 @@ matrix = {
     { "sdk_variant": "latest", "abi": "x64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" }
   ]
 }
-print(json.dumps(matrix))
-PYEOF
-            python3 /tmp/gen_matrix.py > /tmp/matrix.json
+import sys
+sys.stdout.write(json.dumps(matrix))
+EOF
           else
             # Fast: only latest arm64 FOSS
-            cat > /tmp/gen_matrix.py << 'PYEOF'
+            python3 << 'EOF'
 import json
 matrix = {
   "include": [
     { "sdk_variant": "latest", "abi": "arm64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" }
   ]
 }
-print(json.dumps(matrix))
-PYEOF
-            python3 /tmp/gen_matrix.py > /tmp/matrix.json
-          fi
+import sys
+sys.stdout.write(json.dumps(matrix))
+EOF
+          fi > /tmp/matrix.json
           MATRIX=$(cat /tmp/matrix.json)
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
           echo "Generated matrix: $MATRIX"
