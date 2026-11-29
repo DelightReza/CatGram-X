@@ -127,12 +127,12 @@ jobs:
 
       - name: Build latest FOSS arm64
         run: |
-          scripts/build-apk.sh --foss --variant latest --abi arm64
+          scripts/build-apk.sh --variant latest --abi arm64
 
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: latest-FOSS-foss-arm64
-          path: |
-            app/build/outputs/apk/latestFoss/release/*.apk
+          name: latest-Release-arm64
+          path: app/build/outputs/apk/latest/release/*.apk
           if-no-files-found: error
+          retention-days: 30

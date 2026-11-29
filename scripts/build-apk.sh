@@ -1,22 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BUILD_MODE=full
-MODE_SET=false
 ABI=
 VARIANT=latest
 VARIANT_SET=false
 
 while (($#)); do
   case "$1" in
-    --full|--foss)
-      if [[ "$MODE_SET" == true ]]; then
-        echo "Specify only one build mode: --full or --foss." >&2
-        exit 2
-      fi
-      BUILD_MODE="${1#--}"
-      MODE_SET=true
-      ;;
     --variant)
       if (($# < 2)) || [[ "$VARIANT_SET" == true ]]; then
         echo "Specify exactly one variant after --variant." >&2
@@ -52,7 +42,7 @@ while (($#)); do
       ;;
     *)
       echo "Unknown argument: $1" >&2
-      echo "Usage: $0 [--full|--foss] [--variant legacy|lollipop|marshmallow|nop|qrs|latest] [--abi arm64|arm32|x64|x86]" >&2
+      echo "Usage: $0 [--variant legacy|lollipop|marshmallow|nop|qrs|latest] [--abi arm64|arm32|x64|x86]" >&2
       exit 2
       ;;
   esac
@@ -63,7 +53,7 @@ done
 
 # Construct variant name with proper casing
 VARIANT_NAME="$(tr '[:lower:]' '[:upper:]' <<< "${VARIANT:0:1}")${VARIANT:1}"
-TASK="assemble${VARIANT_NAME}${BUILD_MODE^}Release"
+TASK="assemble${VARIANT_NAME}Release"
 
 if [[ -n "$ABI" ]]; then
   ./gradlew :app:${TASK} "-Pabi=$ABI"
