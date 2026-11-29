@@ -174,7 +174,7 @@ jobs:
 
           if [[ "$BUILD_TYPE" == "full" ]]; then
             # FOSS-only matrix: all SDK variants × arm64 + multi-ABI for latest
-            python3 -c '
+            cat > /tmp/gen_matrix.py << 'PYEOF'
 import json
 matrix = {
   "include": [
@@ -190,10 +190,11 @@ matrix = {
   ]
 }
 print(json.dumps(matrix))
-' > /tmp/matrix.json
+PYEOF
+            python3 /tmp/gen_matrix.py > /tmp/matrix.json
           else
             # Fast: only latest arm64 FOSS
-            python3 -c '
+            cat > /tmp/gen_matrix.py << 'PYEOF'
 import json
 matrix = {
   "include": [
@@ -201,7 +202,8 @@ matrix = {
   ]
 }
 print(json.dumps(matrix))
-' > /tmp/matrix.json
+PYEOF
+            python3 /tmp/gen_matrix.py > /tmp/matrix.json
           fi
           MATRIX=$(cat /tmp/matrix.json)
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
