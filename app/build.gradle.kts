@@ -19,20 +19,6 @@ plugins {
 }
 
 val config = tgxConfig.config.get()
-val customGoogleServices = config.googleServicesFile?.let { rootDir.resolve(it) }
-val usedGoogleServices = customGoogleServices ?: file("google-services.json")
-if (customGoogleServices != null && !customGoogleServices.exists()) {
-  fatal("google_services.file: ${customGoogleServices.path} doesn't exist")
-}
-val hasFirebaseMessaging = (customGoogleServices != null || !config.isExperimentalBuild) &&
-  hasGoogleServicesClient(usedGoogleServices, config.applicationId)
-if (!hasFirebaseMessaging && customGoogleServices != null) {
-  val problem = "${customGoogleServices.path} has no client of ${config.applicationId}"
-  if (config.applicationId == "org.thunderdog.challegram") {
-    fatal("$problem: notifications in the app won't work")
-  }
-  logger.warn("$problem: pushes of Firebase are off")
-}
 
 val useLegacyPackaging = tgxConfig.useLegacyPackaging.get()
 val useLegacyNdk = tgxConfig.useLegacyNdk.get()
@@ -147,7 +133,6 @@ val validateApiTokens = tasks.register<ValidateApiTokensTask>("validateApiTokens
   applicationId.set(
     config.applicationId
   )
-  googleServicesJson.fileValue(usedGoogleServices)
 }
 val fetchLocalizedStrings = tasks.register<FetchLocalizedStringsTask>("fetchLocalizedStrings") {
   group = "Setup"
@@ -490,8 +475,7 @@ android {
     buildConfigString("HUAWEI_APPGALLERY_URL", config.huaweiAppGalleryUrl)
     buildConfigString("AMAZON_APPSTORE_URL", config.amazonAppStoreUrl)
 
-    // TGX_EXTENSION will be set per variant in androidComponents.onVariants
-    // based on edition (foss=none, full=config.extension)
+    // TGX_EXTENSION will be set per variant in androidComponents.onVariants (always "foss")
 
     buildConfigString("JNI_VERSION", config.nativeLibraryVersion)
     buildConfigString("LEVELDB_VERSION", config.leveldbVersion)
@@ -633,7 +617,6 @@ android {
   }
 
   sourceSets.getByName("main") {
-    // google/main is added per variant in androidComponents.onVariants for full edition only
   }
 
   lint {
@@ -646,22 +629,14 @@ android {
     resValues = true
   }
 
-  flavorDimensions += listOf("SDK", "edition")
+  flavorDimensions += listOf("SDK")
   androidComponents.disableRudimentaryVariants { sdkVariant ->
     sdkVariant.minSdk >= ndkMinSdkVersion &&
     (sdkVariant.usesLegacyNdk == useLegacyNdk || config.build.primaryNdkVersion == config.build.legacyNdkVersion)
   }
   productFlavors {
-    // Edition dimension: foss (FOSS build) and full (proprietary build)
-    create("foss") {
-      dimension = "edition"
-      buildConfigBool("FOSS_BUILD", true)
-    }
-    create("full") {
-      dimension = "edition"
-      isDefault = true
-      buildConfigBool("FOSS_BUILD", false)
-    }
+    // FOSS-only build (no edition dimension)
+    buildConfigBool("FOSS_BUILD", true)
 
     Sdk.VARIANTS.forEach { (sdkIndex, variant) ->
       create(variant.flavor) {
@@ -969,24 +944,10 @@ android {
       }
       require(baseVersionCode != null && baseVersionName != null)
 
-      val recaptchaVersion = selectApiFlavor(
-        sdkVariant,
-        libs.google.recaptcha.legacy,
-        libs.google.recaptcha.lollipop,
-        libs.google.recaptcha.marshmallow,
-        libs.google.recaptcha.latest
-      ).get().version!!
-      require(recaptchaVersion.isNotEmpty() && recaptchaVersion.matches(Regex("^[0-9.]+$"))) {
-        "Invalid ReCaptcha version: $recaptchaVersion"
-      }
-
       variant.buildConfigFields!!.apply {
         // Build types added by baseline profile plugin, which only tests use
         put("TEST_HOOKS_ENABLED", BuildConfigField(
           "boolean", variant.buildType == "nonMinifiedRelease" || variant.buildType == "benchmarkRelease", null
-        ))
-        put("RECAPTCHA_VERSION", BuildConfigField(
-          "String", "\"$recaptchaVersion\"", null
         ))
         put("ORIGINAL_VERSION_CODE", BuildConfigField(
           "int", baseVersionCode, null
@@ -1030,32 +991,10 @@ android {
       }
 
       val extraFolders = findExtraFolders(sdkVariant)
-      val editionFlavor = variant.productFlavors.firstOrNull { it.first == "edition" }?.second
-      val isFoss = editionFlavor == "foss"
       extraFolders.forEach { folderName ->
         variant.sources.manifests.addStaticManifestFile(
           "src/$folderName/AndroidManifest.xml"
         )
-        if (!isFoss) {
-          variant.sources.manifests.addStaticManifestFile(
-            "src/google/$folderName/AndroidManifest.xml"
-          )
-        }
-      }
-
-      // Configure google source sets for full edition
-      if (!isFoss) {
-        // Add google main source set
-        variant.sources.kotlin.srcDir("src/google/main/kotlin")
-        variant.sources.java.srcDir("src/google/main/java")
-        // Add google flavor-specific source sets
-        extraFolders.forEach { folderName ->
-          variant.sources.kotlin.srcDir("src/google/$folderName/kotlin")
-          variant.sources.java.srcDir("src/google/$folderName/java")
-          variant.sources.manifests.addStaticManifestFile(
-            "src/google/$folderName/AndroidManifest.xml"
-          )
-        }
       }
     }
   }
@@ -1114,7 +1053,7 @@ dependencies {
     libs.androidx.tracing.latest
   )
   legacyImplementation(libs.androidx.multidex)
-  // Extension dependency will be added per variant based on edition
+  // Extension dependency (foss) added per variant in androidComponents.onVariants
   // TDLib: https://github.com/tdlib/td/blob/master/CHANGELOG.md
   implementation(project(":tdlib"))
   sinceLollipopImplementation(project(":tgcalls"))
@@ -1269,118 +1208,27 @@ dependencies {
   }
 }
 
-// Edition-aware dependencies configuration
+// FOSS-only dependencies configuration (no edition dimension)
 androidComponents {
   onVariants { variant ->
-    val editionFlavor = variant.productFlavors.firstOrNull { it.first == "edition" }?.second
-    val isFoss = editionFlavor == "foss"
-    val editionExtension = when {
-      isFoss -> "foss"
-      config.extension == "hms" -> "hms"
-      else -> "none"
-    }
+    // Always use foss extension for FOSS builds
+    val editionExtension = "foss"
 
-    // Set edition-specific BuildConfig values
+    // Set BuildConfig values for FOSS build
     variant.buildConfigFields!!.put("TGX_EXTENSION", BuildConfigField(
       "String", "\"$editionExtension\"", null
     ))
     variant.buildConfigFields!!.put("FIREBASE_MESSAGING_ENABLED", BuildConfigField(
-      "boolean", (!isFoss && hasFirebaseMessaging).toString(), null
+      "boolean", "false", null
     ))
-    if (!isFoss) {
-      variant.buildConfigFields!!.put("SAFETYNET_API_KEY", BuildConfigField(
-        "String", "\"${config.safetyNetToken}\"", null
-      ))
-      variant.buildConfigFields!!.put("GOOGLE_PLAY_URL", BuildConfigField(
-        "String", "\"${config.googlePlayUrl}\"", null
-      ))
-      // Add google-services.json values for full edition
-      if (hasFirebaseMessaging && customGoogleServices != null) {
-        googleServicesValues(customGoogleServices, config.applicationId).forEach { (name, value) ->
-          variant.buildConfigFields!!.put(name, BuildConfigField(
-            "String", "\"$value\"", null
-          ))
-        }
-      }
-    } else {
-      variant.buildConfigFields!!.put("SAFETYNET_API_KEY", BuildConfigField(
-        "String", "null", null
-      ))
-      variant.buildConfigFields!!.put("GOOGLE_PLAY_URL", BuildConfigField(
-        "String", "null", null
-      ))
-    }
+    variant.buildConfigFields!!.put("SAFETYNET_API_KEY", BuildConfigField(
+      "String", "null", null
+    ))
+    variant.buildConfigFields!!.put("GOOGLE_PLAY_URL", BuildConfigField(
+      "String", "null", null
+    ))
 
-    // Add extension dependency based on edition
+    // Add foss extension dependency
     variant.dependencies.add("implementation", project(":extension:$editionExtension"))
-
-    // Add proprietary Google dependencies only for full edition
-    if (!isFoss) {
-      // Google Play Services: https://developers.google.com/android/guides/releases
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.base.legacy)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.base.lollipop)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.base.marshmallow)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.base.latest)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.basement.legacy)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.basement.lollipop)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.basement.marshmallow)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.basement.latest)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.maps.legacy)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.maps.lollipop)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.maps.marshmallow)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.maps.latest)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.location.legacy)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.location.lollipop)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.location.latest)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.safetynet.legacy)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.safetynet.latest)
-      // ML Kit: https://developers.google.com/ml-kit/release-notes
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.mlkit.barcode.scanning.legacy)
-      variant.dependencies.add("flavorImplementation", libs.google.play.services.mlkit.barcode.scanning.latest)
-      variant.dependencies.add("flavorImplementation", libs.google.mlkit.language.id.legacy)
-      variant.dependencies.add("flavorImplementation", libs.google.mlkit.language.id.latest)
-      // Firebase: https://firebase.google.com/support/release-notes/android
-      variant.dependencies.add("flavorImplementation", libs.google.firebase.messaging.legacy) {
-        exclude(group = "com.google.firebase", module = "firebase-core")
-        exclude(group = "com.google.firebase", module = "firebase-analytics")
-        exclude(group = "com.google.firebase", module = "firebase-measurement-connector")
-      }
-      variant.dependencies.add("flavorImplementation", libs.google.firebase.messaging.lollipop) {
-        exclude(group = "com.google.firebase", module = "firebase-core")
-        exclude(group = "com.google.firebase", module = "firebase-analytics")
-        exclude(group = "com.google.firebase", module = "firebase-measurement-connector")
-      }
-      variant.dependencies.add("flavorImplementation", libs.google.firebase.messaging.marshmallow) {
-        exclude(group = "com.google.firebase", module = "firebase-core")
-        exclude(group = "com.google.firebase", module = "firebase-analytics")
-        exclude(group = "com.google.firebase", module = "firebase-measurement-connector")
-      }
-      variant.dependencies.add("flavorImplementation", libs.google.firebase.messaging.latest) {
-        exclude(group = "com.google.firebase", module = "firebase-core")
-        exclude(group = "com.google.firebase", module = "firebase-analytics")
-        exclude(group = "com.google.firebase", module = "firebase-measurement-connector")
-      }
-      // Play Integrity: https://developer.android.com/google/play/integrity/reference/com/google/android/play/core/release-notes
-      variant.dependencies.add("flavorImplementation", libs.google.play.integrity.legacy)
-      variant.dependencies.add("flavorImplementation", libs.google.play.integrity.lollipop)
-      variant.dependencies.add("flavorImplementation", libs.google.play.integrity.latest)
-      // ReCaptcha: https://cloud.google.com/recaptcha/docs/release-notes
-      variant.dependencies.add("flavorImplementation", libs.google.recaptcha.legacy)
-      variant.dependencies.add("flavorImplementation", libs.google.recaptcha.lollipop)
-      variant.dependencies.add("flavorImplementation", libs.google.recaptcha.marshmallow)
-      variant.dependencies.add("flavorImplementation", libs.google.recaptcha.latest)
-      // Play In-App Updates: https://developer.android.com/reference/com/google/android/play/core/release-notes-in_app_updates
-      variant.dependencies.add("implementation", libs.google.play.app.update)
-      // Play Billing: https://developer.android.com/google/play/billing/release-notes
-      variant.dependencies.add("sinceLollipopImplementation", libs.google.play.billing.lollipop)
-      variant.dependencies.add("sinceLollipopImplementation", libs.google.play.billing.latest)
-    }
   }
 }
-
-// Note: Google Services and Huawei AGC plugins are not applied at project level.
-// They are handled per-variant in androidComponents.onVariants above.
-// For full edition with Google services, the google-services.json values are
-// manually processed in defaultConfig via googleServicesValues().
-// For full edition with HMS, the Huawei AGC plugin would need to be applied
-// separately if needed (currently not variant-aware).

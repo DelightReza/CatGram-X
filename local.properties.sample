@@ -19,28 +19,19 @@ msys2.dir=
 ## Path to the keystore file
 keystore.file=
 
-## Path to a google-services.json used instead of the one in the repository
-google_services.file=
-
 ## Package name
-app.id=org.example.tgx
+app.id=com.catgram.x
 
 ## Project name
-app.name=TGX Example
+app.name=CatGram X
 
 ## Link to the app's website. If unavailable, link to the market page could be used.
-app.download_url=https://telegram.org/dlx
+app.download_url=https://github.com/DelightReza/Telegram-X/releases
 
 ## Obtain credentials to access Telegram API:
 # https://core.telegram.org/api/obtaining_api_id
 telegram.api_id=94575
 telegram.api_hash=a3406de8d171bb422bb6ddf3bbd800e2
 
-## Extension module to apply. One of: none, hms, foss
-# foss - FOSS notification service (WebSocket-based, no proprietary dependencies)
-tgx.extension=none
-
-## Build edition. One of: full, foss
-# full - includes Google Play Services, Firebase, Play Integrity, etc.
-# foss - Free and Open Source build without proprietary dependencies
-tgx.edition=full
+## Extension module to apply (FOSS build only)
+tgx.extension=foss
