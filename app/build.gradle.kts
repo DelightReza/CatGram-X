@@ -1229,6 +1229,6 @@ androidComponents {
     ))
 
     // Add foss extension dependency
-    (variant.dependencies as org.gradle.api.artifacts.dsl.DependencyHandler).add("implementation", project(":extension:$editionExtension"))
+    variant.dependencies.add("implementation", project(":extension:$editionExtension"))
   }
 }
