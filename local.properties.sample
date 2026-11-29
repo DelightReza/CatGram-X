@@ -32,6 +32,3 @@ app.download_url=https://github.com/DelightReza/Telegram-X/releases
 # https://core.telegram.org/api/obtaining_api_id
 telegram.api_id=94575
 telegram.api_hash=a3406de8d171bb422bb6ddf3bbd800e2
-
-## Extension module to apply (FOSS build only)
-tgx.extension=foss

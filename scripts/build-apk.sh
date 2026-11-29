@@ -61,20 +61,14 @@ done
 
 : "${ANDROID_HOME:?ANDROID_HOME must point to the Android SDK}"
 
-# Determine edition parameter based on build mode
-EDITION_PARAM=""
-if [[ "$BUILD_MODE" == "foss" ]]; then
-  EDITION_PARAM="-Ptgx.edition=foss"
-fi
-
 # Construct variant name with proper casing
 VARIANT_NAME="$(tr '[:lower:]' '[:upper:]' <<< "${VARIANT:0:1}")${VARIANT:1}"
 TASK="assemble${VARIANT_NAME}${BUILD_MODE^}Release"
 
 if [[ -n "$ABI" ]]; then
-  ./gradlew :app:${TASK} "-Pabi=$ABI" $EDITION_PARAM
+  ./gradlew :app:${TASK} "-Pabi=$ABI"
 else
-  ./gradlew :app:${TASK} $EDITION_PARAM
+  ./gradlew :app:${TASK}
 fi
 
 BUILD_TOOLS_VERSION=$(scripts/read-property.sh version.properties version.build_tools)

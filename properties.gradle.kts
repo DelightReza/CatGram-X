@@ -39,9 +39,6 @@ fun resolveGradleProperty(name: String): String? {
   }
 }
 
-val extension = resolveGradleProperty("tgx.extension") ?: "foss"
-if (extension != "foss") {
-  error("Unknown extension: ${extension} (expected: foss)")
-}
+// FOSS-only build, extension is always "foss"
 extra["huawei"] = false
-extra["extension"] = extension
+extra["extension"] = "foss"

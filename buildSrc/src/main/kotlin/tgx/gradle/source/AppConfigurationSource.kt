@@ -45,9 +45,7 @@ abstract class AppConfigurationSource : ValueSource<ApplicationConfig, AppConfig
       isExampleBuild ||
       keystoreFilePath == null ||
       properties.getProperty("app.experimental", "false") == "true"
-    val applicationExtension = getOrDefault(properties, "tgx.extension", defaults).also {
-      require(it == "none" || it == "hms" || it == "foss")
-    }
+    val applicationExtension = "foss"
 
     val sampleApiId = defaults.getIntOrThrow("telegram.api_id")
     val apiId = properties.getProperty("telegram.api_id").takeIf { !it.isNullOrEmpty() }?.toInt() ?: sampleApiId

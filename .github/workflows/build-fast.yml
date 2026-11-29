@@ -108,7 +108,7 @@ jobs:
           APP_DOWNLOAD_URL="${{ github.event.inputs.app_download_url || format('{0}/{1}/releases', github.server_url, github.repository) }}"
           APP_SOURCES_URL="${{ github.event.inputs.app_sources_url || format('{0}/{1}', github.server_url, github.repository) }}"
           printf 'sdk.dir=%s\nrust.dir=%s\n' "$ANDROID_HOME" "$(rustup show home)" > local.properties
-          printf 'app.id=%s\napp.name=%s\napp.download_url=%s\napp.sources_url=%s\ntgx.extension=foss\ntgx.edition=foss\ntelegram.api_id=%s\ntelegram.api_hash=%s\n' \
+          printf 'app.id=%s\napp.name=%s\napp.download_url=%s\napp.sources_url=%s\ntelegram.api_id=%s\ntelegram.api_hash=%s\n' \
             "$APP_ID" \
             "$APP_NAME" \
             "$APP_DOWNLOAD_URL" \

@@ -178,15 +178,15 @@ jobs:
 import json
 matrix = {
   "include": [
-    { "sdk_variant": "legacy", "abi": "arm64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" },
-    { "sdk_variant": "lollipop", "abi": "arm64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" },
-    { "sdk_variant": "marshmallow", "abi": "arm64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" },
-    { "sdk_variant": "nop", "abi": "arm64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" },
-    { "sdk_variant": "qrs", "abi": "arm64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" },
-    { "sdk_variant": "latest", "abi": "arm64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" },
-    { "sdk_variant": "latest", "abi": "arm32", "edition": "foss", "extension": "foss", "build_mode": "FOSS" },
-    { "sdk_variant": "latest", "abi": "x86", "edition": "foss", "extension": "foss", "build_mode": "FOSS" },
-    { "sdk_variant": "latest", "abi": "x64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" }
+    { "sdk_variant": "legacy", "abi": "arm64", "build_mode": "FOSS" },
+    { "sdk_variant": "lollipop", "abi": "arm64", "build_mode": "FOSS" },
+    { "sdk_variant": "marshmallow", "abi": "arm64", "build_mode": "FOSS" },
+    { "sdk_variant": "nop", "abi": "arm64", "build_mode": "FOSS" },
+    { "sdk_variant": "qrs", "abi": "arm64", "build_mode": "FOSS" },
+    { "sdk_variant": "latest", "abi": "arm64", "build_mode": "FOSS" },
+    { "sdk_variant": "latest", "abi": "arm32", "build_mode": "FOSS" },
+    { "sdk_variant": "latest", "abi": "x86", "build_mode": "FOSS" },
+    { "sdk_variant": "latest", "abi": "x64", "build_mode": "FOSS" }
   ]
 }
 import sys
@@ -198,7 +198,7 @@ EOF
 import json
 matrix = {
   "include": [
-    { "sdk_variant": "latest", "abi": "arm64", "edition": "foss", "extension": "foss", "build_mode": "FOSS" }
+    { "sdk_variant": "latest", "abi": "arm64", "build_mode": "FOSS" }
   ]
 }
 import sys
@@ -224,22 +224,10 @@ EOF
           name: prepared-source
           path: .
 
-      - name: Configure variant properties
-        env:
-          TGX_EXTENSION: ${{ matrix.extension }}
-          TGX_EDITION: ${{ matrix.edition }}
-        run: |
-          : "${TGX_EXTENSION:?TGX_EXTENSION is required}"
-          printf 'tgx.extension=%s\ntgx.edition=%s\n' \
-            "$TGX_EXTENSION" \
-            "$TGX_EDITION" >> local.properties
-
-      - name: Build ${{ matrix.sdk_variant }} ${{ matrix.build_mode }} (${{ matrix.extension }}) for ${{ matrix.abi }}
+      - name: Build ${{ matrix.sdk_variant }} ${{ matrix.build_mode }} for ${{ matrix.abi }}
         env:
           SDK_VARIANT: ${{ matrix.sdk_variant }}
           BUILD_MODE: ${{ matrix.build_mode }}
-          EDITION: ${{ matrix.edition }}
-          EXTENSION: ${{ matrix.extension }}
           ABI: ${{ matrix.abi }}
         run: |
           BUILD_MODE_LOWER=$(echo "$BUILD_MODE" | tr '[:upper:]' '[:lower:]')
@@ -248,10 +236,10 @@ EOF
       - name: Upload signed APKs
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.sdk_variant }}-${{ matrix.build_mode }}-${{ matrix.extension }}-${{ matrix.abi }}
-          path: |
-            app/build/outputs/apk/${{ matrix.sdk_variant }}Foss/release/*.apk
+          name: ${{ matrix.sdk_variant }}-${{ matrix.build_mode }}-${{ matrix.abi }}
+          path: app/build/outputs/apk/${{ matrix.sdk_variant }}Foss/release/*.apk
           if-no-files-found: error
+          retention-days: 30
 
   publish-release:
     if: github.event_name != 'pull_request'
