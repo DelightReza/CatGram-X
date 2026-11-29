@@ -1228,7 +1228,7 @@ androidComponents {
       "String", "null", null
     ))
 
-    // Add foss extension dependency
-    variant.dependencies.add("implementation", project(":extension:$editionExtension"))
+    // Add foss extension dependency - use project dependencies with variant-specific configuration
+    project.dependencies.add("implementation", project(":extension:$editionExtension"))
   }
 }
