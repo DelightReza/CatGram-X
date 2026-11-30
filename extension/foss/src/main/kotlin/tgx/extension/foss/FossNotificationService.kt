@@ -45,7 +45,6 @@ import org.drinkless.tdlib.TdApi.DeviceTokenSimplePush
 import tgx.bridge.DeviceTokenRetriever
 import tgx.bridge.PushManagerBridge
 import tgx.bridge.TokenRetrieverListener
-import java.nio.ByteBuffer
 import java.security.SecureRandom
 import java.util.*
 import java.util.concurrent.TimeUnit
@@ -326,7 +325,7 @@ class FossPushService : Service() {
         // This follows the MTProto protocol for WebSocket push
         val requestId = nextRequestId()
         val authPayload = buildAuthRequest(requestId)
-        webSocket.send(ByteString(ByteBuffer.wrap(authPayload)))
+        webSocket.send(ByteString.of(authPayload))
         pendingRequests[requestId] = { response ->
             handleAuthResponse(response)
         }
@@ -392,7 +391,7 @@ class FossPushService : Service() {
         webSocket?.let { ws ->
             val requestId = nextRequestId()
             val payload = buildReadyRequest(requestId)
-            ws.send(ByteString(ByteBuffer.wrap(payload)))
+            ws.send(ByteString.of(payload))
             pendingRequests[requestId] = { response ->
                 PushManagerBridge.log("FOSS WebSocket: Ready confirmed")
             }
@@ -483,7 +482,7 @@ class FossPushService : Service() {
         webSocket?.let { ws ->
             val requestId = nextRequestId()
             val payload = buildHeartbeatRequest(requestId)
-            ws.send(ByteString(ByteBuffer.wrap(payload)))
+            ws.send(ByteString.of(payload))
         }
     }
 
