@@ -41,7 +41,7 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
 import org.drinkless.tdlib.TdApi.DeviceToken
-import org.drinkless.tdlib.TdApi.DeviceTokenWebSocket
+import org.drinkless.tdlib.TdApi.DeviceTokenSimplePush
 import tgx.bridge.DeviceTokenRetriever
 import tgx.bridge.PushManagerBridge
 import tgx.bridge.TokenRetrieverListener
@@ -163,7 +163,7 @@ class FossDeviceTokenRetriever : DeviceTokenRetriever("foss_websocket") {
 
         // For immediate response, return the device ID as token
         // The WebSocket will handle actual push messages
-        listener.onTokenRetrievalSuccess(DeviceTokenWebSocket(deviceId, true))
+        listener.onTokenRetrievalSuccess(DeviceTokenSimplePush(deviceId))
     }
 
     /**
@@ -325,7 +325,7 @@ class FossPushService : Service() {
         // This follows the MTProto protocol for WebSocket push
         val requestId = nextRequestId()
         val authPayload = buildAuthRequest(requestId)
-        webSocket.send(ByteString(authPayload))
+        webSocket.send(ByteString.Companion.of(authPayload))
         pendingRequests[requestId] = { response ->
             handleAuthResponse(response)
         }
@@ -391,7 +391,7 @@ class FossPushService : Service() {
         webSocket?.let { ws ->
             val requestId = nextRequestId()
             val payload = buildReadyRequest(requestId)
-            ws.send(ByteString(payload))
+            ws.send(ByteString.Companion.of(payload))
             pendingRequests[requestId] = { response ->
                 PushManagerBridge.log("FOSS WebSocket: Ready confirmed")
             }
@@ -482,7 +482,7 @@ class FossPushService : Service() {
         webSocket?.let { ws ->
             val requestId = nextRequestId()
             val payload = buildHeartbeatRequest(requestId)
-            ws.send(ByteString(payload))
+            ws.send(ByteString.Companion.of(payload))
         }
     }
 
