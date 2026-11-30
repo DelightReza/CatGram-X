@@ -417,9 +417,9 @@ class FossPushService : Service() {
         if (data.size < 4) return
 
         // First 4 bytes = length (little endian)
-        val length = (data[0].toInt() and 0xFF) |
-                ((data[1].toInt() and 0xFF) shl 8) |
-                ((data[2].toInt() and 0xFF) shl 16) |
+        val length = (data[0].toInt() and 0xFF) or
+                ((data[1].toInt() and 0xFF) shl 8) or
+                ((data[2].toInt() and 0xFF) shl 16) or
                 ((data[3].toInt() and 0xFF) shl 24)
 
         if (data.size < 4 + length) {
@@ -453,7 +453,7 @@ class FossPushService : Service() {
             // We'll create an intent to notify the app
             val intent = Intent("org.thunderdog.challegram.action.FOSS_PUSH_RECEIVED")
             intent.putExtra("push_data", data)
-            intent.package = packageName
+            intent.`package` = packageName
             sendBroadcast(intent)
         } catch (e: Exception) {
             PushManagerBridge.error("FOSS WebSocket: Failed to handle push notification", e)
