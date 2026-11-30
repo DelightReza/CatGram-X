@@ -41,7 +41,6 @@ import okhttp3.WebSocketListener
 import okio.ByteString
 import org.drinkless.tdlib.TdApi.DeviceToken
 import org.drinkless.tdlib.TdApi.DeviceTokenWebSocket
-import org.thunderdog.challegram.U
 import tgx.bridge.DeviceTokenRetriever
 import tgx.bridge.PushManagerBridge
 import tgx.bridge.TokenRetrieverListener
@@ -55,17 +54,17 @@ import java.util.concurrent.TimeUnit
 class FossNotificationService {
 
     companion object {
-        private const val RECONNECT_BASE_DELAY_MS = 5000L
-        private const val RECONNECT_MAX_DELAY_MS = 300000L
-        private const val HEARTBEAT_INTERVAL_MS = 30000L
-        private const val WEBSOCKET_TIMEOUT_MS = 10000L
-        private const val FOREGROUND_NOTIFICATION_ID = 1001
-        private const val CHANNEL_ID = "foss_push_channel"
-        private const val PREFS_NAME = "foss_push"
-        private const val KEY_DEVICE_ID = "device_id"
-        private const val KEY_AUTH_KEY = "auth_key"
-        private const val KEY_SERVER_SALT = "server_salt"
-        private const val KEY_SESSION_ID = "session_id"
+        internal const val RECONNECT_BASE_DELAY_MS = 5000L
+        internal const val RECONNECT_MAX_DELAY_MS = 300000L
+        internal const val HEARTBEAT_INTERVAL_MS = 30000L
+        internal const val WEBSOCKET_TIMEOUT_MS = 10000L
+        internal const val FOREGROUND_NOTIFICATION_ID = 1001
+        internal const val CHANNEL_ID = "foss_push_channel"
+        internal const val PREFS_NAME = "foss_push"
+        internal const val KEY_DEVICE_ID = "device_id"
+        internal const val KEY_AUTH_KEY = "auth_key"
+        internal const val KEY_SERVER_SALT = "server_salt"
+        internal const val KEY_SESSION_ID = "session_id"
 
         @JvmStatic
         fun register(context: Context) {
@@ -103,7 +102,7 @@ class FossNotificationService {
 
         private fun createForegroundNotification(context: Context): Notification {
             createNotificationChannel(context)
-            val intent = Intent(context, AppContext::class.java.javaClass)
+            val intent = Intent(context, context.applicationContext.javaClass)
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             val pendingIntent = PendingIntent.getActivity(
                 context, 0, intent,
@@ -112,7 +111,7 @@ class FossNotificationService {
             return Notification.Builder(context, CHANNEL_ID)
                 .setContentTitle("Telegram X FOSS")
                 .setContentText("Push notification service running")
-                .setSmallIcon(org.thunderdog.challegram.R.drawable.ic_stat_name)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentIntent(pendingIntent)
                 .setOngoing(true)
                 .setCategory(Notification.CATEGORY_SERVICE)
@@ -451,9 +450,8 @@ class FossPushService : Service() {
         try {
             // The push data should be processed by the main app
             // We'll create an intent to notify the app
-            val intent = Intent("org.thunderdog.challegram.action.FOSS_PUSH_RECEIVED")
+            val intent = Intent("tgx.extension.foss.action.FOSS_PUSH_RECEIVED")
             intent.putExtra("push_data", data)
-            intent.`package` = packageName
             sendBroadcast(intent)
         } catch (e: Exception) {
             PushManagerBridge.error("FOSS WebSocket: Failed to handle push notification", e)
