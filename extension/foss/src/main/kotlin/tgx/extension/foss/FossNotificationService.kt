@@ -20,6 +20,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -44,8 +45,10 @@ import org.drinkless.tdlib.TdApi.DeviceTokenWebSocket
 import tgx.bridge.DeviceTokenRetriever
 import tgx.bridge.PushManagerBridge
 import tgx.bridge.TokenRetrieverListener
+import java.security.SecureRandom
 import java.util.*
 import java.util.concurrent.TimeUnit
+import kotlin.math.pow
 
 /**
  * FOSS Notification Service - provides push notifications without Google Firebase or HMS.
@@ -100,7 +103,7 @@ class FossNotificationService {
             }
         }
 
-        private fun createForegroundNotification(context: Context): Notification {
+        internal fun createForegroundNotification(context: Context): Notification {
             createNotificationChannel(context)
             val intent = Intent(context, context.applicationContext.javaClass)
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -170,7 +173,7 @@ class FossDeviceTokenRetriever : DeviceTokenRetriever("foss_websocket") {
      */
     private fun getOrCreateDeviceId(context: Context): String {
         val prefs = context.getSharedPreferences(FossNotificationService.PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getString(FossNotificationService.KEY_DEVICE_ID, "").takeIf { it.isNotEmpty() } ?: run {
+        return prefs.getString(FossNotificationService.KEY_DEVICE_ID, "")?.takeIf { it.isNotEmpty() } ?: run {
             // Generate a 64-character hex string (32 bytes) as device ID
             val newId = UUID.randomUUID().toString().replace("-", "") +
                     UUID.randomUUID().toString().replace("-", "")
@@ -258,7 +261,7 @@ class FossPushService : Service() {
 
     private fun getOrCreateDeviceId(context: Context): String {
         val prefs = context.getSharedPreferences(FossNotificationService.PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getString(FossNotificationService.KEY_DEVICE_ID, "").takeIf { it.isNotEmpty() } ?: run {
+        return prefs.getString(FossNotificationService.KEY_DEVICE_ID, "")?.takeIf { it.isNotEmpty() } ?: run {
             val newId = UUID.randomUUID().toString().replace("-", "") +
                     UUID.randomUUID().toString().replace("-", "")
             prefs.edit().putString(FossNotificationService.KEY_DEVICE_ID, newId).apply()
@@ -271,9 +274,14 @@ class FossPushService : Service() {
 
         deviceId?.let { id ->
             val client = okHttpClient ?: return
+            val versionName = try {
+                packageManager.getPackageInfo(packageName, 0).versionName
+            } catch (e: PackageManager.NameNotFoundException) {
+                "1.0"
+            }
             val request = Request.Builder()
                 .url("wss://push.telegram.org/websocket")
-                .addHeader("User-Agent", "TelegramX-FOSS/${BuildConfig.VERSION_NAME} (Android)")
+                .addHeader("User-Agent", "TelegramX-FOSS/$versionName (Android)")
                 .addHeader("X-Device-Id", id)
                 .build()
 
@@ -317,7 +325,7 @@ class FossPushService : Service() {
         // This follows the MTProto protocol for WebSocket push
         val requestId = nextRequestId()
         val authPayload = buildAuthRequest(requestId)
-        webSocket.send(ByteString.of(authPayload))
+        webSocket.send(ByteString(authPayload))
         pendingRequests[requestId] = { response ->
             handleAuthResponse(response)
         }
@@ -383,7 +391,7 @@ class FossPushService : Service() {
         webSocket?.let { ws ->
             val requestId = nextRequestId()
             val payload = buildReadyRequest(requestId)
-            ws.send(ByteString.of(payload))
+            ws.send(ByteString(payload))
             pendingRequests[requestId] = { response ->
                 PushManagerBridge.log("FOSS WebSocket: Ready confirmed")
             }
@@ -474,7 +482,7 @@ class FossPushService : Service() {
         webSocket?.let { ws ->
             val requestId = nextRequestId()
             val payload = buildHeartbeatRequest(requestId)
-            ws.send(ByteString.of(payload))
+            ws.send(ByteString(payload))
         }
     }
 
@@ -513,7 +521,7 @@ class FossPushService : Service() {
     private fun scheduleReconnect() {
         reconnectJob?.cancel()
         val delay = minOf(
-            FossNotificationService.RECONNECT_BASE_DELAY_MS * (2.0.pow(reconnectAttempts)).toLong(),
+            (FossNotificationService.RECONNECT_BASE_DELAY_MS * (2.0.pow(reconnectAttempts))).toLong(),
             FossNotificationService.RECONNECT_MAX_DELAY_MS
         )
         reconnectAttempts++

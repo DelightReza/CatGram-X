@@ -7,6 +7,7 @@ plugins {
 dependencies {
   api(project(":extension:bridge"))
   implementation(libs.okhttp.legacy)
+  implementation(project(":tdlib"))
 }
 
 android {
