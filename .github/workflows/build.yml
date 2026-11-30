@@ -1,0 +1,264 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      app_id:
+        description: Android application ID
+        required: true
+        default: com.catgram.x
+        type: string
+      app_name:
+        description: App display name
+        required: true
+        default: CatGram X
+        type: string
+      app_download_url:
+        description: App download URL
+        required: false
+        default: 'https://github.com/DelightReza/CatGram-X/releases'
+        type: string
+      app_sources_url:
+        description: App source URL
+        required: false
+        default: 'https://github.com/DelightReza/CatGram-X'
+        type: string
+      tgx_extension:
+        description: App extension to build
+        required: true
+        default: none
+        type: choice
+        options:
+          - none
+          - hms
+          - foss
+      create_release:
+        description: Create a release using the app version as its tag
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  prepare-build-source:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+
+    outputs:
+      app_version: ${{ steps.build-info.outputs.app_version }}
+      source_sha: ${{ steps.build-info.outputs.source_sha }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: false
+          submodules: false
+
+      - name: Pull latest branch changes
+        if: github.event_name != 'pull_request'
+        run: git pull --ff-only origin "$GITHUB_REF_NAME"
+
+      - name: Read build information
+        id: build-info
+        run: |
+          echo "app_version=$(scripts/read-property.sh version.properties version.app)" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build-latest-apk-release:
+    needs: prepare-build-source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: ${{ fromJSON(inputs.create_release && '["arm64","arm32","x64","x86"]' || '["arm64"]') }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare-build-source.outputs.source_sha }}
+          lfs: true
+          submodules: recursive
+
+      - name: Fetch Opusfile version history
+        run: |
+          OPUS_VERSION=$(scripts/read-property.sh version.properties version.opus)
+          printf 'PACKAGE_VERSION="%s"\n' "${OPUS_VERSION#v}" \
+            > app/jni/third_party/opus/package_version
+          OPUSFILE_DIR=app/jni/third_party/opusfile
+          if [[ "$(git -C "$OPUSFILE_DIR" rev-parse --is-shallow-repository)" == true ]]; then
+            git -C "$OPUSFILE_DIR" fetch --unshallow --tags origin
+          else
+            git -C "$OPUSFILE_DIR" fetch --tags origin
+          fi
+          git -C "$OPUSFILE_DIR" describe --tags --match 'v*'
+
+      - name: Configure app properties
+        env:
+          APP_ID: ${{ inputs.app_id || 'com.catgram.x' }}
+          APP_NAME: ${{ inputs.app_name || 'CatGram X' }}
+          APP_DOWNLOAD_URL: ${{ inputs.app_download_url || format('{0}/{1}/releases', github.server_url, github.repository) }}
+          APP_SOURCES_URL: ${{ inputs.app_sources_url || format('{0}/{1}', github.server_url, github.repository) }}
+          TGX_EXTENSION: ${{ inputs.tgx_extension || vars.TGX_EXTENSION || 'none' }}
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          : "${APP_ID:?APP_ID is required}"
+          : "${APP_NAME:?APP_NAME is required}"
+          : "${APP_DOWNLOAD_URL:?GitHub releases URL is unavailable}"
+          : "${APP_SOURCES_URL:?GitHub repository URL is unavailable}"
+          : "${TGX_EXTENSION:?Set the TGX_EXTENSION Actions variable or use the default none}"
+          : "${TELEGRAM_API_ID:?Set the TELEGRAM_API_ID Actions secret}"
+          : "${TELEGRAM_API_HASH:?Set the TELEGRAM_API_HASH Actions secret}"
+          : "${ANDROID_KEYSTORE_BASE64:?Set the ANDROID_KEYSTORE_BASE64 Actions secret}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?Set the ANDROID_KEYSTORE_PASSWORD Actions secret}"
+          : "${ANDROID_KEY_ALIAS:?Set the ANDROID_KEY_ALIAS Actions secret}"
+          : "${ANDROID_KEY_PASSWORD:?Set the ANDROID_KEY_PASSWORD Actions secret}"
+          printf 'app.id=%s\napp.name=%s\napp.download_url=%s\napp.sources_url=%s\ntgx.extension=%s\ntelegram.api_id=%s\ntelegram.api_hash=%s\n' \
+            "$APP_ID" \
+            "$APP_NAME" \
+            "$APP_DOWNLOAD_URL" \
+            "$APP_SOURCES_URL" \
+            "$TGX_EXTENSION" \
+            "$TELEGRAM_API_ID" \
+            "$TELEGRAM_API_HASH" > local.properties
+          KEYSTORE_FILE="$RUNNER_TEMP/release-keystore.jks"
+          KEYSTORE_PROPERTIES="$RUNNER_TEMP/keystore.properties"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          printf 'keystore.file=%s\nkeystore.password=%s\nkey.alias=%s\nkey.password=%s\n' \
+            "$KEYSTORE_FILE" \
+            "$ANDROID_KEYSTORE_PASSWORD" \
+            "$ANDROID_KEY_ALIAS" \
+            "$ANDROID_KEY_PASSWORD" > "$KEYSTORE_PROPERTIES"
+          printf 'keystore.file=%s\n' "$KEYSTORE_PROPERTIES" >> local.properties
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: |
+          for i in {1..100}; do printf 'y\n'; done | sdkmanager --licenses
+          sdkmanager --install \
+            "platforms;$(scripts/read-property.sh version.properties version.sdk_package)" \
+            "build-tools;$(scripts/read-property.sh version.properties version.build_tools)" \
+            "ndk;$(scripts/read-property.sh version.properties version.ndk_primary)" \
+            "cmake;$(scripts/read-property.sh version.properties version.cmake)"
+
+      - name: Set up Rust
+        env:
+          TERM: xterm
+        run: scripts/setup-rust.sh
+
+      - name: Configure local properties
+        run: |
+          printf 'sdk.dir=%s\nrust.dir=%s\n' "$ANDROID_HOME" "$(rustup show home)" >> local.properties
+
+      - name: Build and verify latest release APKs
+        env:
+          ABI: ${{ matrix.abi }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$ABI" ]]; then
+            ./gradlew :app:assembleLatestRelease "-Pabi=$ABI"
+          else
+            ./gradlew :app:assembleLatestRelease
+          fi
+          BUILD_TOOLS_VERSION=$(scripts/read-property.sh version.properties version.build_tools)
+          APKSIGNER="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner"
+          if [[ ! -x "$APKSIGNER" ]]; then
+            echo "Android APK signer not found: $APKSIGNER" >&2
+            exit 1
+          fi
+          shopt -s nullglob
+          APKS=(app/build/outputs/apk/latest/release/*.apk)
+          if ((${#APKS[@]} == 0)); then
+            echo "No release APKs were produced." >&2
+            exit 1
+          fi
+          for apk in "${APKS[@]}"; do
+            "$APKSIGNER" verify --verbose "$apk"
+          done
+
+      - name: Upload signed APKs for ${{ matrix.abi }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: latest-release-apk-${{ matrix.abi }}
+          path: app/build/outputs/apk/latest/release/*.apk
+          if-no-files-found: error
+
+  publish-release:
+    if: github.event_name != 'pull_request'
+    needs:
+      - prepare-build-source
+      - build-latest-apk-release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download signed release APK
+        uses: actions/download-artifact@v4
+        with:
+          pattern: latest-release-apk-*
+          path: release-apk
+          merge-multiple: true
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CREATE_RELEASE: ${{ inputs.create_release }}
+          APP_VERSION: ${{ needs.prepare-build-source.outputs.app_version }}
+          SOURCE_SHA: ${{ needs.prepare-build-source.outputs.source_sha }}
+        run: |
+          mapfile -d '' -t APKS < <(find release-apk -maxdepth 1 -name '*.apk' -print0)
+          ((${#APKS[@]} > 0))
+          TAG=test
+          RELEASE_ARGS=(--prerelease)
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$CREATE_RELEASE" == "true" ]]; then
+            TAG="$APP_VERSION"
+            RELEASE_ARGS=()
+          else
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+            elif gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG"
+            fi
+          fi
+          if TAG_SHA=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha' 2>/dev/null); then
+            if [[ "$TAG_SHA" != "$SOURCE_SHA" ]]; then
+              echo "Tag $TAG points to $TAG_SHA, expected $SOURCE_SHA." >&2
+              exit 1
+            fi
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f "ref=refs/tags/$TAG" \
+              -f "sha=$SOURCE_SHA"
+          fi
+          gh release create "$TAG" "${APKS[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "CatGram X $TAG" \
+            --notes "Automated signed build from $SOURCE_SHA." \
+            "${RELEASE_ARGS[@]}"

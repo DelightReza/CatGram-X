@@ -4911,6 +4911,19 @@
 
   <string name="AppSignature">**Telegram X** `%1$s`</string>
 
+<!-- CatGram X strings -->
+<string name="CatGramXSection">CatGram X</string>
+<string name="CatGramXAbout">About CatGram X</string>
+<string name="CatGramXInfo">A FOSS Telegram client with native push support.
+
+Built with ❤️ by the CatGram X team.
+
+Version: %1$s
+Build: %2$s</string>
+<string name="CatGramXGitHub">View on GitHub</string>
+<string name="CatGramXFeatures">CatGram X Features</string>
+<string name="CatGramXFeaturesComingSoon">More CatGram X features coming soon!</string>
+
   <string name="ScanQR">Scan QR</string>
   <string name="ScanQRLogInInfo">Use camera to sign in on the desktop app.</string>
   <string name="PrivacyPolicy">Privacy Policy</string>

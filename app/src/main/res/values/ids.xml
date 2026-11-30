@@ -651,6 +651,10 @@
   <item type="id" name="btn_subscribeToBeta" />
   <item type="id" name="btn_abort2FA" />
   <item type="id" name="btn_autoNightMode" />
+
+  <item type="id" name="btn_catgramx_about" />
+  <item type="id" name="btn_catgramx_github" />
+  <item type="id" name="btn_catgramx_features" />
   <item type="id" name="btn_autoNightMode_description" />
   <item type="id" name="btn_autoNightModeNone" />
   <item type="id" name="btn_autoNightModeAuto" />

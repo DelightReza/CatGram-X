@@ -40,7 +40,7 @@ fun resolveGradleProperty(name: String): String? {
 }
 
 val extension = resolveGradleProperty("tgx.extension") ?: "none"
-if (extension != "none" && extension != "hms") {
+if (extension != "none" && extension != "hms" && extension != "foss") {
   error("Unknown extension: ${extension}")
 }
 extra["huawei"] = (extension == "hms")

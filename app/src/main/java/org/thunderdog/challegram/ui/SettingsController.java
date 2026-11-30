@@ -738,6 +738,14 @@ public class SettingsController extends ViewController<Void> implements
     items.add(new ListItem(ListItem.TYPE_SHADOW_BOTTOM));
 
     items.add(new ListItem(ListItem.TYPE_SHADOW_TOP));
+    items.add(new ListItem(ListItem.TYPE_SETTING, R.id.btn_catgramx_about, R.drawable.baseline_info_24, R.string.CatGramXAbout));
+    items.add(new ListItem(ListItem.TYPE_SEPARATOR));
+    items.add(new ListItem(ListItem.TYPE_SETTING, R.id.btn_catgramx_github, R.drawable.baseline_github_24, R.string.CatGramXGitHub));
+    items.add(new ListItem(ListItem.TYPE_SEPARATOR));
+    items.add(new ListItem(ListItem.TYPE_SETTING, R.id.btn_catgramx_features, R.drawable.baseline_extension_24, R.string.CatGramXFeatures));
+    items.add(new ListItem(ListItem.TYPE_SHADOW_BOTTOM));
+
+    items.add(new ListItem(ListItem.TYPE_SHADOW_TOP));
     AppInstallationUtil.DownloadUrl downloadUrl = AppUpdater.getDownloadUrl(null);
     @DrawableRes int downloadIconRes;
     @StringRes int downloadStringRes = R.string.CheckForUpdates;
@@ -1335,6 +1343,12 @@ public class SettingsController extends ViewController<Void> implements
       tdlib.ui().openFaq(this);
     } else if (viewId == R.id.btn_privacyPolicy) {
       tdlib.ui().openPrivacyPolicy(this);
+    } else if (viewId == R.id.btn_catgramx_about) {
+      showCatGramXAboutDialog();
+    } else if (viewId == R.id.btn_catgramx_github) {
+      tdlib.ui().openUrl(this, BuildConfig.SOURCES_URL, new TdlibUi.UrlOpenParameters().disableInstantView());
+    } else if (viewId == R.id.btn_catgramx_features) {
+      UI.showToast(R.string.CatGramXFeaturesComingSoon);
     } else if (viewId == R.id.btn_suggestion) {
       ListItem listItem = (ListItem) v.getTag();
       showSuggestionPopup(v, (TdApi.SuggestedAction) listItem.getData());
@@ -1671,5 +1685,41 @@ public class SettingsController extends ViewController<Void> implements
     public void removeStickerSetListener (StickerSetLoadListener listener) {
       this.listeners.remove(listener);
     }
+  }
+
+  private void showCatGramXAboutDialog() {
+    AppBuildInfo buildInfo = Settings.instance().getCurrentBuildInformation();
+    String versionName = Lang.getAppBuildAndVersion(tdlib);
+    String commitHash = buildInfo.getCommit();
+    String commitDate = Lang.getUTCTimestamp(buildInfo.getCommitDate(), TimeUnit.SECONDS);
+
+    SpannableStringBuilder message = new SpannableStringBuilder();
+    message.append(Lang.getString(R.string.CatGramXSection)).append("\n\n");
+    message.append(Lang.getString(R.string.CatGramXAbout)).append("\n\n");
+    message.append(Lang.getString(R.string.CatGramXInfo,
+      (target, argStart, argEnd, argIndex, needFakeBold) -> {
+        if (argIndex == 0) return Lang.newCodeSpan(needFakeBold);
+        if (argIndex == 1) return Lang.newCodeSpan(needFakeBold);
+        return null;
+      },
+      versionName,
+      commitHash + " (" + commitDate + ")"
+    )).append("\n\n");
+    message.append(Lang.getString(R.string.CatGramXGitHub)).append(" ");
+    message.append(Lang.newLinkSpan(BuildConfig.SOURCES_URL, BuildConfig.SOURCES_URL));
+
+    new Options.Builder()
+      .info(message)
+      .item(new OptionItem(R.id.btn_copyText, R.string.CopyVersion, OptionColor.NORMAL, R.drawable.baseline_content_copy_24))
+      .item(new OptionItem(R.id.btn_openLink, R.string.OpenOnGitHub, OptionColor.BLUE, R.drawable.baseline_open_in_new_24))
+      .build()
+      .show(this, (view, id) -> {
+        if (id == R.id.btn_copyText) {
+          UI.copyText(versionName + "\n" + commitHash + " (" + commitDate + ")", R.string.CopiedText);
+        } else if (id == R.id.btn_openLink) {
+          tdlib.ui().openUrl(this, BuildConfig.SOURCES_URL, new TdlibUi.UrlOpenParameters().disableInstantView());
+        }
+        return true;
+      });
   }
 }

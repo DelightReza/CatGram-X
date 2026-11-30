@@ -23,18 +23,21 @@ keystore.file=
 google_services.file=
 
 ## Package name
-app.id=org.example.tgx
+app.id=com.catgram.x
 
 ## Project name
-app.name=TGX Example
+app.name=CatGram X
 
 ## Link to the app's website. If unavailable, link to the market page could be used.
-app.download_url=https://telegram.org/dlx
+app.download_url=https://github.com/DelightReza/CatGram-X/releases
+
+## Link to the app's source code
+app.sources_url=https://github.com/DelightReza/CatGram-X
 
 ## Obtain credentials to access Telegram API:
 # https://core.telegram.org/api/obtaining_api_id
 telegram.api_id=94575
 telegram.api_hash=a3406de8d171bb422bb6ddf3bbd800e2
 
-## Extension module to apply. One of: none, hms
+## Extension module to apply. One of: none, hms, foss
 tgx.extension=none

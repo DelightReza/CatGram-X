@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="extension_name">FOSS (Native Push)</string>
+    <string name="push_service_name">CatGram X Native Push</string>
+</resources>

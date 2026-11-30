@@ -1,22 +1,32 @@
-# [Telegram X](https://play.google.com/store/apps/details?id=org.thunderdog.challegram) — a slick experimental Telegram client based on [TDLib](https://core.telegram.org/tdlib).
+# CatGram X — a slick experimental Telegram client based on TDLib
 
-![Telegram X](/images/feature.png)
+![CatGram X](/images/feature.png)
 
-This is the complete source code and the build instructions for the official alternative Android client for the Telegram messenger, based on the [Telegram API](https://core.telegram.org/api) and the [MTProto](https://core.telegram.org/mtproto) secure protocol via [TDLib](https://github.com/TGX-Android/tdlib).
+This is a fork of [Telegram X](https://github.com/TGX-Android/Telegram-X), based on the [Telegram API](https://core.telegram.org/api) and the [MTProto](https://core.telegram.org/mtproto) secure protocol via [TDLib](https://github.com/TGX-Android/tdlib).
 
-* [**Telegram X** on Google Play](http://play.google.com/store/apps/details?id=org.thunderdog.challegram) ([subscribe to beta](https://play.google.com/apps/testing/org.thunderdog.challegram))
-* [APKs and Build Info](https://t.me/tgx_log)
-* [Bot to verify APK hash](https://t.me/tgx_bot)
+* **CatGram X** on GitHub: [DelightReza/CatGram-X](https://github.com/DelightReza/CatGram-X)
+* [GitHub Releases](https://github.com/DelightReza/CatGram-X/releases)
 
-<details>
-<summary>Other sources</summary>
+## Features
 
-* [**Telegram X** on Huawei AppGallery](https://appgallery.huawei.com/app/C101754199)
-* [**GitHub Releases**](https://github.com/TGX-Android/Telegram-X/releases)
+### FOSS Build Variant
+- **Native Push** (`tgx.extension=foss`): Pure FOSS push implementation without Google Play Services or HMS dependencies
+- Uses native FCM/WebSocket/UnifiedPush for notifications
+- Build via GitHub Actions with `tgx_extension: foss`
 
-</details>
+### CatGram X Settings Section
+A dedicated "CatGram X" section in Settings with:
+- **About**: App version, commit info, and GitHub link
+- **GitHub**: Direct link to the repository
+- **Features**: Placeholder for future CatGram-X specific features
 
-## Build instructions
+### Custom Branding
+- Package ID: `com.catgram.x`
+- App Name: `CatGram X`
+- Custom app icons with cat + paper plane design
+- Purple-to-teal gradient theme (#6C5CE7 → #00CEC9)
+
+## Build Instructions
 
 ### Prerequisites
 
@@ -55,64 +65,48 @@ This is the complete source code and the build instructions for the official alt
 
 ### Building
 
-1. `$ git clone --recursive https://github.com/TGX-Android/Telegram-X tgx`
-2. In case you forgot the `--recursive` flag, `cd` into `tgx` directory and run: `$ git submodule update --init --recursive`
-3. Open project via **[Android Studio](https://developer.android.com/studio/)** or build manually from the command line: `./gradlew assembleLatestDebug`
-4. If build fails, follow the instructions provided in the error message.
-
-#### Publishing
-
-1. [Obtain Telegram API credentials](https://core.telegram.org/api/obtaining_api_id)
-2. Create `local.properties` file in the root project folder using any text editor:<br/><pre># Location where you have Android SDK installed
+1. `$ git clone --recursive https://github.com/DelightReza/CatGram-X catgram-x`
+2. In case you forgot the `--recursive` flag, `cd` into `catgram-x` directory and run: `$ git submodule update --init --recursive`
+3. Copy `local.properties.sample` to `local.properties` and configure:
+   ```properties
    sdk.dir=YOUR_ANDROID_SDK_FOLDER
-   \# Home of rustup with Rust of version.rust, printed by scripts/setup-rust.sh
    rust.dir=YOUR_RUSTUP_HOME_FOLDER
-   \# Telegram API credentials obtained at previous step
    telegram.api_id=YOUR_TELEGRAM_API_ID
-   telegram.api_hash=YOUR_TELEGRAM_API_HASH</pre>
-3. [Setup Firebase](https://firebase.google.com/docs/android/setup) and replace `google-services.json` with the one that's suitable for your `app.id`
+   telegram.api_hash=YOUR_TELEGRAM_API_HASH
+   tgx.extension=foss  # or none, hms
+   ```
+4. Open project via **[Android Studio](https://developer.android.com/studio/)** or build manually from the command line:
+   ```bash
+   ./gradlew :app:assembleLatestRelease -Pabi=arm64
+   ```
 
-### Commands
+#### Extension Variants
 
-<details>
-<summary>Reference of commands for building and maintenance</summary>
+| Extension | Description | Push Service |
+|-----------|-------------|--------------|
+| `none` | No push service | None |
+| `hms` | Huawei Mobile Services | HMS Push Kit |
+| `foss` | Native FOSS push | FCM/WebSocket/UnifiedPush (no GMS/HMS) |
 
-`-Pabi` limits native libraries to given ABIs, separated by commas: `arm64`, `arm32`, `x64` or `x86`. Without it, all ABIs are built. `Latest` in task names can be replaced with another flavor.
+### GitHub Actions CI/CD
 
-#### Building
+Automated builds are configured via GitHub Actions. The workflow:
+- Triggers on push to any branch and pull requests
+- Supports manual dispatch with custom parameters
+- Builds for multiple ABIs (arm64, arm32, x64, x86)
+- Creates signed APKs and GitHub releases
 
-Set up Android SDK, NDK and `local.properties`, on Windows in MSYS2:
-```shell
-scripts/setup.sh
-```
+**Required GitHub Secrets:**
+- `TELEGRAM_API_ID`, `TELEGRAM_API_HASH` — from [my.telegram.org](https://my.telegram.org)
+- `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` — for release signing
 
-Check that submodules and Git LFS files are fetched:
-```shell
-./gradlew :app:validateGitSetup
-```
+**Workflow Dispatch Inputs:**
+- `app_id`: Android application ID (default: `com.catgram.x`)
+- `app_name`: App display name (default: `CatGram X`)
+- `tgx_extension`: Extension to build — `none`, `hms`, `foss` (default: `none`)
+- `create_release`: Create a GitHub release (default: `false`)
 
-Build and install debug build on connected device:
-```shell
-./gradlew :app:installLatestDebug -Pabi=arm64
-```
-
-Build `legacy` flavor for Android 4.x, which requires older NDK:
-```shell
-./gradlew :app:assembleLegacyDebug -PuseLegacyNdk=true -Pabi=arm32
-```
-
-Build libvpx, FFmpeg and tlottie for all flavors and ABIs, add `-PuseLegacyNdk=true` for `legacy` flavor:
-```shell
-./gradlew :app:buildLibvpx
-./gradlew :app:buildFfmpeg
-./gradlew :app:buildTlottie
-```
-
-Builds of tlottie for `arm64-v8a` are optimized by the profile of its drawing, `app/jni/tlottie/arm64-v8a.profdata`, and in flavors with branch protection by `arm64-v8a-protected.profdata`, made for the host that builds releases. After updates of tlottie or Rust, builds warn that it doesn't match, and it's made again from animated stickers and emoji on a device of the ABI.
-
-</details>
-
-## Reproducing public builds
+## Reproducing Public Builds
 
 In order to verify that there is no additional source code injected inside official APKs, you must use one of the following versions of **Ubuntu**:
 
@@ -124,17 +118,16 @@ In order to verify that there is no additional source code injected inside offic
 And update its configuration:
 
 1. Create user called `vk` with the home directory located at `/home/vk`
-2. Clone `tgx` repository to `/home/vk/tgx`
+2. Clone `catgram-x` repository to `/home/vk/catgram-x`
 3. Check out the specific commit you want to verify
-4. In rare cases of builds that include unmerged pull requests, you must follow actions performed by [Publisher's](https://github.com/TGX-Android/Publisher/blob/main/main.js) `fetchPr` and `squashPr` tasks
-5. `cd` into `tgx` folder and install dependencies: `# apt install $(cat reproducible-builds/dependencies.txt)`, then Rust with its targets of Android by `scripts/setup-rust.sh` as in the requirements above
-6. Follow up the build instruction from the previous section
-7. Run `$ apkanalyzer apk compare --different-only <remote-apk> <reproduced-apk>`
-8. If only signature files and metadata differ, build reproduction is successful.
+4. `cd` into `catgram-x` folder and install dependencies: `# apt install $(cat reproducible-builds/dependencies.txt)`, then Rust with its targets of Android by `scripts/setup-rust.sh`
+5. Follow up the build instruction from the previous section
+6. Run `$ apkanalyzer apk compare --different-only <remote-apk> <reproduced-apk>`
+7. If only signature files and metadata differ, build reproduction is successful.
 
-## Verifying side-loaded APKs
+## Verifying Side-loaded APKs
 
-If you downloaded **Telegram X** APK from somewhere and would like to simply verify whether it's an original APK without any injected malicious source code, you need to get checksum (`SHA-256`, `SHA-1` or `MD5`) of the downloaded APK file and find whether it corresponds to any known **Telegram X** version.
+If you downloaded **CatGram X** APK from somewhere and would like to simply verify whether it's an original APK without any injected malicious source code, you need to get checksum (`SHA-256`, `SHA-1` or `MD5`) of the downloaded APK file and find whether it corresponds to any known **CatGram X** version.
 
 In order to obtain **SHA-256** of the APK:
 
@@ -142,14 +135,9 @@ In order to obtain **SHA-256** of the APK:
 * `$ shasum -a 256 <path-to-apk>` on **macOS**
 * `$ certutil -hashfile <path-to-apk> SHA256` on **Windows**
 
-Once obtained, there are three ways to find out the commit for the specific checksum:
-
-* Sending checksum to [`@tgx_bot`](https://t.me/tgx_bot)
-* Searching for a checksum in [`@tgx_log`](https://t.me/tgx_log). You can do so without need in installing any Telegram client by using this URL format: [`https://t.me/s/tgx_log?q={checksum}`](https://t.me/s/tgx_log?q=c541ebb0a3ae7bb6e6bd155530f375d567b8aef1761fdd942fb5d69af62e24ae) (click to see in action). Note: unpublished builds cannot be verified this way.
-
 ## License
 
-`Telegram X` is licensed under the terms of the GNU General Public License v3.0.
+`CatGram X` is licensed under the terms of the GNU General Public License v3.0.
 
 For more information, see [LICENSE](/LICENSE) file.
 
@@ -157,10 +145,10 @@ License of components and third-party dependencies it relies on might differ, ch
 
 ### Third-party dependencies
 
-List of third-party components used in **Telegram X** can be found [here](/docs/THIRDPARTY.md). Additionally you can check the specific commit of the third-party component used, for example, [here](/app/jni/thirdparty) and [here](/thirdparty).
+List of third-party components used in **CatGram X** can be found [here](/docs/THIRDPARTY.md). Additionally you can check the specific commit of the third-party component used, for example, [here](/app/jni/thirdparty) and [here](/thirdparty).
 
 ## Contributions
 
-**Telegram X** welcomes contributions. Check out [pull request template](/docs/PULL_REQUEST_TEMPLATE.md), [code style](/docs/CODE_STYLE.md) and [guide for contributors](/docs/GUIDE.md) to learn more about Telegram X internals before creating the first pull request.
+**CatGram X** welcomes contributions. Check out [pull request template](/docs/PULL_REQUEST_TEMPLATE.md), [code style](/docs/CODE_STYLE.md) and [guide for contributors](/docs/GUIDE.md) to learn more about internals before creating the first pull request.
 
-If you are a regular user and experience a problem with Telegram X, the best place to look for solution is [Telegram X chat](https://t.me/tgandroidtests) — a community with over 4 thousand members. Please do not use this repository to ask questions: if you have general issue with Telegram, refer to [FAQ](http://telegram.org/faq) or contact [Telegram Support](https://telegram.org/faq#telegram-support).
+If you are a regular user and experience a problem with CatGram X, please open an issue on GitHub or join the [Telegram X chat](https://t.me/tgandroidtests) — a community with over 4 thousand members.
