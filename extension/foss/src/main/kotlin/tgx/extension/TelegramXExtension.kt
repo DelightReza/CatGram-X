@@ -8,10 +8,11 @@ import tgx.extension.foss.FossDeviceTokenRetriever
 
 object TelegramXExtension : Extension("foss") {
     override fun createNewTokenRetriever(context: Context): DeviceTokenRetriever? {
-        return FossDeviceTokenRetriever().also {
-            if (!it.initialize(context)) {
-                return@also null
-            }
+        val retriever = FossDeviceTokenRetriever()
+        return if (retriever.initialize(context)) {
+            retriever
+        } else {
+            null
         }
     }
 
