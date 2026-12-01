@@ -8,6 +8,8 @@ import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.drinkless.tdlib.TdApi.DeviceToken
+import org.drinkless.tdlib.TdApi.DeviceTokenFirebaseCloudMessaging
 import org.drinkless.tdlib.TdApi.DeviceTokenSimplePush
 import tgx.bridge.DeviceTokenRetriever
 import tgx.bridge.PushManager
@@ -77,9 +79,19 @@ class FossPushService : Service() {
      */
     private class FossPushManager(private val service: Service) : PushManager {
 
-        override fun onNewToken(service: Service, token: DeviceTokenSimplePush) {
-            Log.i(TAG, "New push token received: ${token.token?.take(20)}...")
-            // TODO: Send token to Telegram server via TDLib
+        override fun onNewToken(service: Service, token: DeviceToken) {
+            val tokenString = when (token) {
+                is DeviceTokenSimplePush -> token.token
+                is DeviceTokenFirebaseCloudMessaging -> token.token
+                else -> {
+                    Log.w(TAG, "Unknown DeviceToken type: ${token.javaClass.simpleName}")
+                    null
+                }
+            }
+            tokenString?.let {
+                Log.i(TAG, "New push token received: ${it.take(20)}...")
+                // TODO: Send token to Telegram server via TDLib
+            }
         }
 
         override fun onMessageReceived(
@@ -115,6 +127,7 @@ class FossPushService : Service() {
 class FossDeviceTokenRetriever : DeviceTokenRetriever("foss-native-push") {
 
     private var initialized = false
+    private val scope = CoroutineScope(Dispatchers.IO)
 
     override fun isAvailable(context: Context): Boolean {
         // TODO: Check if native push is available (network, permissions, etc.)
@@ -137,7 +150,7 @@ class FossDeviceTokenRetriever : DeviceTokenRetriever("foss-native-push") {
         scope.launch {
             // TODO: Fetch device token from native push service
             // val token = pushClient.getToken()
-            // listener.onTokenRetrievalSuccess(DeviceToken(token))
+            // listener.onTokenRetrievalSuccess(DeviceTokenSimplePush(token))
 
             // For now, return error to indicate not implemented
             listener.onTokenRetrievalError("not_implemented", null)
