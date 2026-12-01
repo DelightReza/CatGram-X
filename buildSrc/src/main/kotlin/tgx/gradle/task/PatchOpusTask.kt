@@ -67,7 +67,7 @@ abstract class PatchOpusTask : DefaultTask() {
       val projectRoot = input.parentFile.parentFile.parentFile.parentFile
       val versionProps = projectRoot.resolve("version.properties")
       if (versionProps.isFile) {
-        versionProps.readText().forEachLine { line ->
+        versionProps.forEachLine { line ->
           if (line.startsWith("version.opus=")) {
             val version = line.substringAfter("version.opus=").trim()
             writeToFile(output.resolve("package_version")) {
