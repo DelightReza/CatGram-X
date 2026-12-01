@@ -112,7 +112,7 @@ jobs:
           APP_NAME: ${{ inputs.app_name || 'CatGram X' }}
           APP_DOWNLOAD_URL: ${{ inputs.app_download_url || format('{0}/{1}/releases', github.server_url, github.repository) }}
           APP_SOURCES_URL: ${{ inputs.app_sources_url || format('{0}/{1}', github.server_url, github.repository) }}
-          TGX_EXTENSION: ${{ inputs.tgx_extension || vars.TGX_EXTENSION || 'none' }}
+          TGX_EXTENSION: ${{ inputs.tgx_extension || vars.TGX_EXTENSION || 'foss' }}
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -124,7 +124,7 @@ jobs:
           : "${APP_NAME:?APP_NAME is required}"
           : "${APP_DOWNLOAD_URL:?GitHub releases URL is unavailable}"
           : "${APP_SOURCES_URL:?GitHub repository URL is unavailable}"
-          : "${TGX_EXTENSION:?Set the TGX_EXTENSION Actions variable or use the default none}"
+          : "${TGX_EXTENSION:?Set the TGX_EXTENSION Actions variable or use the default foss}"
           : "${TELEGRAM_API_ID:?Set the TELEGRAM_API_ID Actions secret}"
           : "${TELEGRAM_API_HASH:?Set the TELEGRAM_API_HASH Actions secret}"
           : "${ANDROID_KEYSTORE_BASE64:?Set the ANDROID_KEYSTORE_BASE64 Actions secret}"
@@ -143,10 +143,6 @@ jobs:
           if [[ "$TGX_EXTENSION" == "foss" ]]; then
             printf 'app.experimental=true\n' >> local.properties
           fi
-          # Debug: print local.properties
-          echo "=== local.properties ==="
-          cat local.properties
-          echo "========================"
           KEYSTORE_FILE="$RUNNER_TEMP/release-keystore.jks"
           KEYSTORE_PROPERTIES="$RUNNER_TEMP/keystore.properties"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
