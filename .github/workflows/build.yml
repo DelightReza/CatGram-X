@@ -106,6 +106,15 @@ jobs:
           fi
           git -C "$OPUSFILE_DIR" describe --tags --match 'v*'
 
+      - name: Fetch tgvoip submodules
+        run: |
+          TGVOIP_DIR=app/jni/tgvoip
+          if [[ -d "$TGVOIP_DIR/.git" ]]; then
+            git -C "$TGVOIP_DIR" submodule update --init --recursive --depth=1
+            # Also unshallow any nested submodules
+            git -C "$TGVOIP_DIR" submodule foreach --recursive 'git fetch --unshallow --tags origin || true'
+          fi
+
       - name: Configure app properties
         env:
           APP_ID: ${{ inputs.app_id || 'com.catgram.x' }}
