@@ -70,8 +70,8 @@ abstract class PatchOpusTask : DefaultTask() {
         versionProps.forEachLine { line ->
           if (line.startsWith("version.opus=")) {
             val version = line.substringAfter("version.opus=").trim()
-            writeToFile(output.resolve("package_version")) {
-              append("PACKAGE_VERSION=\"${version.removePrefix("v")}\"\n")
+            writeToFile(output.resolve("package_version")) { writer ->
+              writer.append("PACKAGE_VERSION=\"${version.removePrefix("v")}\"\n")
             }
           }
         }
