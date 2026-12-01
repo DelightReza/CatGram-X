@@ -143,6 +143,10 @@ jobs:
           if [[ "$TGX_EXTENSION" == "foss" ]]; then
             printf 'app.experimental=true\n' >> local.properties
           fi
+          # Debug: print local.properties
+          echo "=== local.properties ==="
+          cat local.properties
+          echo "========================"
           KEYSTORE_FILE="$RUNNER_TEMP/release-keystore.jks"
           KEYSTORE_PROPERTIES="$RUNNER_TEMP/keystore.properties"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
