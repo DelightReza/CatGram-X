@@ -71,42 +71,42 @@ class FossPushService : Service() {
             // TODO: Implement push unregistration
         }
     }
+}
 
-    /**
-     * FossPushManager implements the PushManager interface for native push
-     */
-    private class FossPushManager(private val service: Service) : PushManager {
+/**
+ * FossPushManager implements the PushManager interface for native push
+ */
+class FossPushManager(private val service: Service?) : PushManager {
 
-        override fun onNewToken(service: Service, token: DeviceToken) {
-            Log.i(TAG, "New push token received: ${token.javaClass.simpleName}")
-            // TODO: Send token to Telegram server via TDLib
-            // TDLib's setDeviceToken accepts the base DeviceToken class
-        }
+    override fun onNewToken(service: Service, token: DeviceToken) {
+        Log.i("FossPushManager", "New push token received: ${token.javaClass.simpleName}")
+        // TODO: Send token to Telegram server via TDLib
+        // TDLib's setDeviceToken accepts the base DeviceToken class
+    }
 
-        override fun onMessageReceived(
-            service: Service,
-            message: Map<String, Any>,
-            sentTime: Long,
-            ttl: Int
-        ) {
-            Log.i(TAG, "Push message received: $message")
-            // TODO: Handle incoming push notification
-            // - Parse message
-            // - Show notification
-            // - Wake up app if needed
-        }
+    override fun onMessageReceived(
+        service: Service,
+        message: Map<String, Any>,
+        sentTime: Long,
+        ttl: Int
+    ) {
+        Log.i("FossPushManager", "Push message received: $message")
+        // TODO: Handle incoming push notification
+        // - Parse message
+        // - Show notification
+        // - Wake up app if needed
+    }
 
-        override fun log(format: String, vararg args: Any) {
-            Log.d(TAG, format.format(*args))
-        }
+    override fun log(format: String, vararg args: Any) {
+        Log.d("FossPushManager", format.format(*args))
+    }
 
-        override fun error(message: String, error: Throwable?) {
-            Log.e(TAG, message, error)
-        }
+    override fun error(message: String, error: Throwable?) {
+        Log.e("FossPushManager", message, error)
+    }
 
-        fun shutdown() {
-            // Clean up connections
-        }
+    fun shutdown() {
+        // Clean up connections
     }
 }
 
