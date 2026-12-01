@@ -55,6 +55,29 @@ abstract class PatchOpusTask : DefaultTask() {
       into(output)
     }
 
+    // Copy package_version file to patched opus directory for CMake version detection
+    val packageVersionFile = input.resolve("package_version")
+    if (packageVersionFile.isFile) {
+      fs.copy {
+        from(packageVersionFile)
+        into(output)
+      }
+    } else {
+      // Fallback: read version from version.properties in project root
+      val projectRoot = input.parentFile.parentFile.parentFile.parentFile
+      val versionProps = projectRoot.resolve("version.properties")
+      if (versionProps.isFile) {
+        versionProps.readText().forEachLine { line ->
+          if (line.startsWith("version.opus=")) {
+            val version = line.substringAfter("version.opus=").trim()
+            writeToFile(output.resolve("package_version")) {
+              append("PACKAGE_VERSION=\"${version.removePrefix("v")}\"\n")
+            }
+          }
+        }
+      }
+    }
+
     output.resolve("celt/arm")
       .walkTopDown()
       .filter {
