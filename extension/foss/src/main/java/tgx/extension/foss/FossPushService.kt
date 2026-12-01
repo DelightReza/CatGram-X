@@ -9,8 +9,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.drinkless.tdlib.TdApi.DeviceToken
-import org.drinkless.tdlib.TdApi.DeviceTokenFirebaseCloudMessaging
-import org.drinkless.tdlib.TdApi.DeviceTokenSimplePush
 import tgx.bridge.DeviceTokenRetriever
 import tgx.bridge.PushManager
 import tgx.bridge.PushManagerFactory
@@ -80,18 +78,9 @@ class FossPushService : Service() {
     private class FossPushManager(private val service: Service) : PushManager {
 
         override fun onNewToken(service: Service, token: DeviceToken) {
-            val tokenString = when (token) {
-                is DeviceTokenSimplePush -> token.token
-                is DeviceTokenFirebaseCloudMessaging -> token.token
-                else -> {
-                    Log.w(TAG, "Unknown DeviceToken type: ${token.javaClass.simpleName}")
-                    null
-                }
-            }
-            tokenString?.let {
-                Log.i(TAG, "New push token received: ${it.take(20)}...")
-                // TODO: Send token to Telegram server via TDLib
-            }
+            Log.i(TAG, "New push token received: ${token.javaClass.simpleName}")
+            // TODO: Send token to Telegram server via TDLib
+            // TDLib's setDeviceToken accepts the base DeviceToken class
         }
 
         override fun onMessageReceived(
