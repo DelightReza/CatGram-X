@@ -148,7 +148,7 @@ val validateApiTokens = tasks.register<ValidateApiTokensTask>("validateApiTokens
   )
   googleServicesJson.fileValue(usedGoogleServices)
   // Skip validation for FOSS/experimental builds (no Firebase)
-  enabled.set(!config.isExperimentalBuild)
+  enabled = !config.isExperimentalBuild
 }
 val fetchLocalizedStrings = tasks.register<FetchLocalizedStringsTask>("fetchLocalizedStrings") {
   group = "Setup"
