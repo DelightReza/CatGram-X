@@ -139,6 +139,10 @@ jobs:
             "$TGX_EXTENSION" \
             "$TELEGRAM_API_ID" \
             "$TELEGRAM_API_HASH" > local.properties
+          # Mark FOSS builds as experimental (no Firebase)
+          if [[ "$TGX_EXTENSION" == "foss" ]]; then
+            printf 'app.experimental=true\n' >> local.properties
+          fi
           KEYSTORE_FILE="$RUNNER_TEMP/release-keystore.jks"
           KEYSTORE_PROPERTIES="$RUNNER_TEMP/keystore.properties"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
