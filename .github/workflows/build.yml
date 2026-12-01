@@ -30,7 +30,7 @@ on:
       tgx_extension:
         description: App extension to build
         required: true
-        default: none
+        default: foss
         type: choice
         options:
           - none

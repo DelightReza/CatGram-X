@@ -103,7 +103,7 @@ Automated builds are configured via GitHub Actions. The workflow:
 **Workflow Dispatch Inputs:**
 - `app_id`: Android application ID (default: `com.catgram.x`)
 - `app_name`: App display name (default: `CatGram X`)
-- `tgx_extension`: Extension to build — `none`, `hms`, `foss` (default: `none`)
+- `tgx_extension`: Extension to build — `none`, `hms`, `foss` (default: `foss`)
 - `create_release`: Create a GitHub release (default: `false`)
 
 ## Reproducing Public Builds
