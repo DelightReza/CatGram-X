@@ -8,7 +8,7 @@ import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import org.drinkless.tdlib.TdApi.DeviceToken
+import org.drinkless.tdlib.TdApi.DeviceTokenSimplePush
 import tgx.bridge.DeviceTokenRetriever
 import tgx.bridge.PushManager
 import tgx.bridge.PushManagerFactory
@@ -77,7 +77,7 @@ class FossPushService : Service() {
      */
     private class FossPushManager(private val service: Service) : PushManager {
 
-        override fun onNewToken(service: Service, token: DeviceToken) {
+        override fun onNewToken(service: Service, token: DeviceTokenSimplePush) {
             Log.i(TAG, "New push token received: ${token.token?.take(20)}...")
             // TODO: Send token to Telegram server via TDLib
         }
