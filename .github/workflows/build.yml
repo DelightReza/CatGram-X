@@ -35,6 +35,14 @@ on:
         options:
           - none
           - hms
+      build_mode:
+        description: Build mode
+        required: true
+        default: google
+        type: choice
+        options:
+          - google
+          - foss
       create_release:
         description: Create a release using the app version as its tag
         required: true
@@ -178,8 +186,13 @@ jobs:
       - name: Build and verify latest release APKs
         env:
           ABI: ${{ matrix.abi }}
+          BUILD_MODE: ${{ inputs.build_mode }}
         run: |
-          ./gradlew :app:assembleLatestRelease "-Pabi=$ABI"
+          FOSS_FLAG=""
+          if [[ "$BUILD_MODE" == "foss" ]]; then
+            FOSS_FLAG="-Pfoss=true"
+          fi
+          ./gradlew :app:assembleLatestRelease "-Pabi=$ABI" $FOSS_FLAG
           BUILD_TOOLS_VERSION=$(scripts/read-property.sh version.properties version.build_tools)
           APKSIGNER="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner"
           if [[ ! -x "$APKSIGNER" ]]; then
@@ -199,7 +212,7 @@ jobs:
       - name: Upload signed APKs for ${{ matrix.abi }}
         uses: actions/upload-artifact@v4
         with:
-          name: latest-release-apk-${{ matrix.abi }}
+          name: latest-release-apk-${{ matrix.abi }}-${{ inputs.build_mode }}
           path: app/build/outputs/apk/latest/release/*.apk
           if-no-files-found: error
 
@@ -216,7 +229,7 @@ jobs:
       - name: Download signed release APK
         uses: actions/download-artifact@v4
         with:
-          pattern: latest-release-apk-*
+          pattern: latest-release-apk-${{ inputs.build_mode }}-*
           path: release-apk
           merge-multiple: true
 

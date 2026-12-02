@@ -15,17 +15,21 @@
 package org.thunderdog.challegram
 
 import android.content.Context
+import android.content.Intent
+import androidx.core.content.ContextCompat
 import androidx.work.Configuration
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import org.thunderdog.challegram.push.FirebaseDeviceTokenRetriever
+import org.thunderdog.challegram.push.NativePushService
 import org.thunderdog.challegram.service.PushHandler
 import org.thunderdog.challegram.telegram.TdlibManager
 import org.thunderdog.challegram.unsorted.AppContext
 import org.thunderdog.challegram.unsorted.DeviceTokenRetrieverInstance
 import org.thunderdog.challegram.unsorted.Settings
 import org.thunderdog.challegram.util.text.CodeHighlighter
+import org.thunderdog.challegram.tool.UI
 import tgx.bridge.*
 import tgx.extension.TelegramXExtension
 import tgx.flavor.TgxApplication
@@ -67,6 +71,16 @@ class BaseApplication : TgxApplication(), Configuration.Provider {
       TelegramXExtension.configure(this, deviceTokenRetriever)
       if (deviceTokenRetriever !is FirebaseDeviceTokenRetriever) {
         FirebaseMessaging.getInstance().isAutoInitEnabled = false
+      }
+    }
+
+    // Start native push service for FOSS builds when app becomes active
+    if (BuildConfig.FOSS_BUILD) {
+      UI.addStateListener { newState ->
+        if (newState == UI.State.RESUMED) {
+          val intent = Intent(this, NativePushService::class.java)
+          ContextCompat.startForegroundService(this, intent)
+        }
       }
     }
   }
