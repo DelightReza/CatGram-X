@@ -738,6 +738,10 @@ public class SettingsController extends ViewController<Void> implements
     items.add(new ListItem(ListItem.TYPE_SHADOW_BOTTOM));
 
     items.add(new ListItem(ListItem.TYPE_SHADOW_TOP));
+    items.add(new ListItem(ListItem.TYPE_SETTING, R.id.btn_catgramx_menu, R.drawable.catgram_x_logo, R.string.CatGramX));
+    items.add(new ListItem(ListItem.TYPE_SHADOW_BOTTOM));
+
+    items.add(new ListItem(ListItem.TYPE_SHADOW_TOP));
     AppInstallationUtil.DownloadUrl downloadUrl = AppUpdater.getDownloadUrl(null);
     @DrawableRes int downloadIconRes;
     @StringRes int downloadStringRes = R.string.CheckForUpdates;
@@ -1325,6 +1329,8 @@ public class SettingsController extends ViewController<Void> implements
       navigateTo(new SettingsPrivacyController(context, tdlib));
     } else if (viewId == R.id.btn_help) {
       supportOpen = tdlib.ui().openSupport(this);
+    } else if (viewId == R.id.btn_catgramx_menu) {
+      navigateTo(new SettingsCatGramXController(context, tdlib));
     } else if (viewId == R.id.btn_stickerSettingsAndEmoji) {
       SettingsStickersAndEmojiController c = new SettingsStickersAndEmojiController(context, tdlib);
       c.setArguments(this);
