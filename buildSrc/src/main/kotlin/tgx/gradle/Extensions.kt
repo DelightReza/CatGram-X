@@ -220,6 +220,94 @@ fun DependencyHandlerScope.flavorImplementation(
   }
 }
 
+fun DependencyHandlerScope.flavorCompileOnly(
+  legacy: Any?,
+  lollipop: Any?,
+  marshmallow: Any?,
+  latest: Any?,
+  dependencyConfiguration: Action<ExternalModuleDependency>? = null
+) {
+  Sdk.VARIANTS.values.forEach { sdkVariant ->
+    val library = selectApiFlavor(
+      sdkVariant,
+      legacy,
+      lollipop,
+      marshmallow,
+      latest
+    )
+    flavorCompileOnly(sdkVariant.flavor, library, dependencyConfiguration)
+  }
+}
+
+private fun DependencyHandlerScope.flavorCompileOnly(
+  flavor: String,
+  dependency: Any?,
+  dependencyConfiguration: Action<ExternalModuleDependency>? = null
+) {
+  if (dependency != null) {
+    if (dependencyConfiguration != null) {
+      when (dependency) {
+        is String ->
+          "${flavor}CompileOnly"(dependency) {
+            dependencyConfiguration.execute(this)
+          }
+        is Provider<*> ->
+          "${flavor}CompileOnly"(dependency) {
+            dependencyConfiguration.execute(this)
+          }
+        is ProviderConvertible<*> ->
+          "${flavor}CompileOnly"(dependency) {
+            dependencyConfiguration.execute(this)
+          }
+        else -> {
+          error("Unknown type: $dependency of ${dependency.javaClass}")
+        }
+      }
+    } else {
+      "${flavor}CompileOnly"(dependency)
+    }
+  }
+}
+
+fun DependencyHandlerScope.flavorCompileOnly(
+  legacy: Any?,
+  sinceLollipop: Any?,
+  dependencyConfiguration: Action<ExternalModuleDependency>? = null
+) =
+  this.flavorCompileOnly(
+    legacy,
+    sinceLollipop,
+    sinceLollipop,
+    sinceLollipop,
+    dependencyConfiguration
+  )
+
+fun DependencyHandlerScope.flavorCompileOnly(
+  legacy: Any?,
+  lollipop: Any?,
+  sinceMarshmallow: Any?,
+  dependencyConfiguration: Action<ExternalModuleDependency>? = null
+) =
+  this.flavorCompileOnly(
+    legacy,
+    lollipop,
+    sinceMarshmallow,
+    sinceMarshmallow,
+    dependencyConfiguration
+  )
+
+fun DependencyHandlerScope.sinceLollipopCompileOnly(
+  sinceLollipop: Any,
+  sinceMarshmallow: Any? = null,
+  dependencyConfiguration: Action<ExternalModuleDependency>? = null
+) =
+  this.flavorCompileOnly(null,
+    sinceLollipop,
+    sinceMarshmallow ?: sinceLollipop,
+    sinceMarshmallow ?: sinceLollipop,
+    dependencyConfiguration
+  )
+
 fun ApplicationAndroidComponentsExtension.disableRudimentaryVariants(
   filter: (SdkVariant) -> Boolean = { _ -> true }
 ) =

@@ -19,7 +19,7 @@ plugins {
 }
 
 val config = tgxConfig.config.get()
-val isFossBuild = providers.gradleProperty("foss").orElse("false").toBoolean()
+val isFossBuild = gradleFlag("foss", false).get()
 val customGoogleServices = config.googleServicesFile?.let { rootDir.resolve(it) }
 val usedGoogleServices = customGoogleServices ?: file("google-services.json")
 if (customGoogleServices != null && !customGoogleServices.exists()) {
