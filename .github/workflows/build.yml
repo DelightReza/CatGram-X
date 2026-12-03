@@ -229,7 +229,7 @@ jobs:
       - name: Download signed release APK
         uses: actions/download-artifact@v4
         with:
-          pattern: latest-release-apk-${{ inputs.build_mode }}-*
+          pattern: latest-release-apk-*-${{ inputs.build_mode }}
           path: release-apk
           merge-multiple: true
 
