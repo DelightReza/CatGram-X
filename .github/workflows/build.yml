@@ -38,11 +38,11 @@ on:
       build_mode:
         description: Build mode
         required: true
-        default: google
+        default: foss
         type: choice
         options:
-          - google
           - foss
+          - google
       create_release:
         description: Create a release using the app version as its tag
         required: true
