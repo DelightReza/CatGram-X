@@ -761,15 +761,15 @@ public class Tdlib implements TdlibProvider, Settings.SettingsChangeListener, Da
     decrementReferenceCount(REFERENCE_TYPE_UI, JOB_ID_UI);
   }
 
-  void incrementNotificationReferenceCount () {
+  public void incrementNotificationReferenceCount () {
     incrementReferenceCount(REFERENCE_TYPE_NOTIFICATION, JOB_ID_NOTIFICATION);
   }
 
-  void decrementNotificationReferenceCount () {
+  public void decrementNotificationReferenceCount () {
     decrementReferenceCount(REFERENCE_TYPE_NOTIFICATION, JOB_ID_NOTIFICATION);
   }
 
-  void incrementJobReferenceCount (String id) {
+  public void incrementJobReferenceCount (String id) {
     incrementReferenceCount(REFERENCE_TYPE_JOB, id);
   }
 

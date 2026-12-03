@@ -81,8 +81,8 @@ class NativePushService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.app_notification_icon)
-            .setContentTitle("CatGram X")
+            .setSmallIcon(R.drawable.baseline_notifications_24)
+            .setContentTitle(getString(R.string.AppName))
             .setContentText(text)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -152,13 +152,13 @@ class NativePushService : Service() {
         )
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.app_notification_icon)
+            .setSmallIcon(R.drawable.baseline_notifications_24)
             .setContentTitle("CatGram X Push Error")
             .setContentText(error)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ERROR)
-            .addAction(R.drawable.baseline_refresh_24, "Retry", retryPendingIntent)
+            .addAction(R.drawable.baseline_sync_24, "Retry", retryPendingIntent)
             .build()
 
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
