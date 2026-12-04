@@ -20,8 +20,13 @@ plugins {
   id("tgx-module")
 }
 
-val config = tgxConfig.config.get()
+// For FOSS builds, delete google-services.json to prevent google-services plugin from configuring Firebase
 val isFossBuild = gradleFlag("foss", false)
+if (isFossBuild.get()) {
+  file("google-services.json").delete()
+}
+
+val config = tgxConfig.config.get()
 val customGoogleServices = config.googleServicesFile?.let { rootDir.resolve(it) }
 val usedGoogleServices = customGoogleServices ?: file("google-services.json")
 if (customGoogleServices != null && !customGoogleServices.exists()) {
@@ -1392,13 +1397,6 @@ afterEvaluate {
         libs.google.play.billing.lollipop,
         libs.google.play.billing.latest
       )
-    }
-  }
-  // Configure google-services plugin (applied in plugins block)
-  // Disable for FOSS builds to avoid Firebase configuration
-  if (foss) {
-    googleServices {
-      disable.set(true)
     }
   }
   // Apply Huawei AGConnect plugin for non-FOSS Huawei builds
