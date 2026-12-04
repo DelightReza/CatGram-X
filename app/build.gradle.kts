@@ -410,6 +410,9 @@ val buildNativeTasks = mutableMapOf<String, TaskProvider<*>>()
 android {
   namespace = "org.thunderdog.challegram"
 
+  // Capture android extension for use in afterEvaluate where delegate changes
+  val androidExtension = this@android
+
   lint {
     disable += arrayOf(
       "MissingTranslation",
@@ -619,7 +622,7 @@ android {
   afterEvaluate {
     val foss = isFossBuild.get()
     if (!foss) {
-      sourceSets {
+      androidExtension.sourceSets {
         getByName("main") {
           kotlin.srcDir("src/google/main/kotlin")
           java.srcDir("src/google/main/java")
