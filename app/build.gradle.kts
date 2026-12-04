@@ -14,8 +14,8 @@ plugins {
   id("java-toolchain-convention")
   id(libs.plugins.android.application.get().pluginId)
   id(libs.plugins.androidx.baselineprofile.get().pluginId)
-  // Apply google-services early (before tgx-module) to avoid variant API conflicts
-  id(libs.plugins.google.services.get().pluginId)
+  // Apply google-services with apply=false to conditionally apply later based on FOSS flag
+  id(libs.plugins.google.services.get().pluginId) apply false
   id("tgx-config")
   id("tgx-module")
 }
@@ -29,6 +29,10 @@ val isFossBuild = isFossBuildProvider.get()
 // Delete google-services.json early if FOSS build (runs during configuration phase before plugin uses it)
 if (isFossBuild) {
   file("google-services.json").delete()
+}
+// Conditionally apply google-services plugin only for Google builds (not FOSS)
+if (!isFossBuild) {
+  apply(plugin = "com.google.gms.google-services")
 }
 
 val config = tgxConfig.config.get()
