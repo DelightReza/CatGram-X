@@ -85,6 +85,7 @@ jobs:
 
   build-latest-apk-release:
     needs: prepare-build-source
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     strategy:
@@ -117,9 +118,6 @@ jobs:
         env:
           APP_ID: ${{ inputs.app_id || 'com.catgram.x' }}
           APP_NAME: ${{ inputs.app_name || 'CatGram X' }}
-          APP_DOWNLOAD_URL: ${{ inputs.app_download_url || format('{0}/{1}/releases', github.server_url, github.repository) }}
-          APP_SOURCES_URL: ${{ inputs.app_sources_url || format('{0}/{1}', github.server_url, github.repository) }}
-          TGX_EXTENSION: ${{ inputs.tgx_extension || vars.TGX_EXTENSION || 'none' }}
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -129,6 +127,9 @@ jobs:
         run: |
           : "${APP_ID:?APP_ID is required}"
           : "${APP_NAME:?APP_NAME is required}"
+          APP_DOWNLOAD_URL="${{ inputs.app_download_url || format('{0}/{1}/releases', github.server_url, github.repository) }}"
+          APP_SOURCES_URL="${{ inputs.app_sources_url || format('{0}/{1}', github.server_url, github.repository) }}"
+          TGX_EXTENSION="${{ inputs.tgx_extension || vars.TGX_EXTENSION || 'none' }}"
           : "${APP_DOWNLOAD_URL:?GitHub releases URL is unavailable}"
           : "${APP_SOURCES_URL:?GitHub repository URL is unavailable}"
           : "${TGX_EXTENSION:?Set the TGX_EXTENSION Actions variable or use the default none}"
