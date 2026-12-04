@@ -14,6 +14,7 @@ package org.thunderdog.challegram.push
 
 import android.content.Context
 import tgx.bridge.DeviceTokenRetriever
+import tgx.bridge.TokenRetrieverListener
 
 /**
  * Fallback FirebaseDeviceTokenRetriever for FOSS builds.
