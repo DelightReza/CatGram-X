@@ -161,13 +161,23 @@ val generateExceptions = tasks.register<GenerateExceptionsTask>("updateException
     "generated/tgx/exceptions/kotlin"
   ))
 }
-val validateApiTokens = tasks.register<ValidateApiTokensTask>("validateApiTokens") {
-  group = "Setup"
-  description = "Validates some API tokens to make sure they work properly and won't cause problems"
-  applicationId.set(
-    config.applicationId
-  )
-  googleServicesJson.fileValue(usedGoogleServices)
+// validateApiTokens is only for non-FOSS builds since it requires google-services.json
+// For FOSS builds, we delete google-services.json early so this task would fail
+val validateApiTokens = if (!isFossBuild) {
+  tasks.register<ValidateApiTokensTask>("validateApiTokens") {
+    group = "Setup"
+    description = "Validates some API tokens to make sure they work properly and won't cause problems"
+    applicationId.set(
+      config.applicationId
+    )
+    googleServicesJson.fileValue(usedGoogleServices)
+  }
+} else {
+  tasks.register("validateApiTokens") {
+    group = "Setup"
+    description = "Validates some API tokens to make sure they work properly and won't cause problems (skipped for FOSS build)"
+    enabled = false
+  }
 }
 val fetchLocalizedStrings = tasks.register<FetchLocalizedStringsTask>("fetchLocalizedStrings") {
   group = "Setup"
@@ -808,7 +818,7 @@ android {
 
   androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
-      if (!config.isExperimentalBuild) {
+      if (!config.isExperimentalBuild && !isFossBuild) {
         variant.lifecycleTasks.registerPreBuild(validateApiTokens)
       }
       variant.sources.res?.addGeneratedSourceDirectory(
