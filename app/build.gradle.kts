@@ -453,14 +453,16 @@ android {
     resValue("string", "account_type", "${config.applicationId}.sync.account")
     resValue("string", "content_authority", "${config.applicationId}.sync.provider")
 
-    hasFirebaseMessaging.configure { firebase ->
-      if (firebase && customGoogleServices != null) {
+    // Firebase messaging config - evaluate lazily via afterEvaluate
+    afterEvaluate {
+      val firebaseEnabled = hasFirebaseMessaging.get()
+      if (firebaseEnabled && customGoogleServices != null) {
         googleServicesValues(customGoogleServices, config.applicationId).forEach { (name, value) ->
           resValue("string", name, value)
         }
       }
     }
-    buildConfigBool("FIREBASE_MESSAGING_ENABLED", hasFirebaseMessaging)
+    buildConfigBool("FIREBASE_MESSAGING_ENABLED", hasFirebaseMessaging.get())
 
     buildConfigString("PROJECT_NAME", config.applicationName)
     buildConfigString("SAFETYNET_API_KEY", config.safetyNetToken)
@@ -479,7 +481,7 @@ android {
     buildConfigString("TDLIB_REMOTE_URL", "https://github.com/tdlib/td")
 
     buildConfigField("boolean", "EXPERIMENTAL", config.isExperimentalBuild.toString())
-    buildConfigField("boolean", "FOSS_BUILD", isFossBuild.map { it.toString() })
+    buildConfigField("boolean", "FOSS_BUILD", isFossBuild.get().toString())
 
     buildConfigInt("TARGET_SDK_INT", config.build.targetSdkVersion)
 
@@ -613,9 +615,11 @@ android {
     versionName = "${config.majorVersion}.${minorVersion}"
   }
 
-  sourceSets.getByName("main").configure {
-    isFossBuild.configure { foss ->
-      if (!foss) {
+  // Source sets configuration - evaluate FOSS flag lazily
+  afterEvaluate {
+    val foss = isFossBuild.get()
+    if (!foss) {
+      sourceSets.getByName("main") {
         kotlin.srcDir("src/google/main/kotlin")
         java.srcDir("src/google/main/java")
       }
@@ -730,12 +734,7 @@ android {
             java.srcDir("src/$folderName/java")
             res.srcDir("src/$folderName/res")
 
-            isFossBuild.configure { foss ->
-              if (!foss) {
-                kotlin.srcDir("src/google/$folderName/kotlin")
-                java.srcDir("src/google/$folderName/java")
-              }
-            }
+            // google source set is added in afterEvaluate block below
           }
         }
 
@@ -1016,13 +1015,32 @@ android {
         variant.sources.manifests.addStaticManifestFile(
           "src/$folderName/AndroidManifest.xml"
         )
-        isFossBuild.configure { foss ->
-          if (!foss) {
-            variant.sources.manifests.addStaticManifestFile(
-              "src/google/$folderName/AndroidManifest.xml"
-            )
-          }
+        // google manifests are added in afterEvaluate block below
+      }
+    }
+  }
+}
+
+// Add google source sets and manifests for non-FOSS builds
+afterEvaluate {
+  val foss = isFossBuild.get()
+  if (!foss) {
+    // Add google source sets to main and flavor source sets
+    sourceSets.getByName("main") {
+      kotlin.srcDir("src/google/main/kotlin")
+      java.srcDir("src/google/main/java")
+    }
+    Sdk.VARIANTS.values.forEach { sdkVariant ->
+      val extraFolders = findExtraFolders(sdkVariant)
+      extraFolders.forEach { folderName ->
+        sourceSets.getByName(sdkVariant.flavor) {
+          kotlin.srcDir("src/google/$folderName/kotlin")
+          java.srcDir("src/google/$folderName/java")
         }
+        // Add google manifests
+        android.sourceSets.getByName(sdkVariant.flavor).manifests.addStaticManifestFile(
+          "src/google/$folderName/AndroidManifest.xml"
+        )
       }
     }
   }
