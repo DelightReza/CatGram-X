@@ -21,10 +21,12 @@ plugins {
 }
 
 // For FOSS builds, delete google-services.json to prevent google-services plugin from configuring Firebase
-// Use rootProject.hasProperty for immediate evaluation at configuration time (property passed to root via -Pfoss=true)
+// Use Provider API for lazy evaluation (compatible with configuration cache)
 val isFossBuildProvider = gradleFlag("foss", false)
-// Evaluate FOSS flag early using root project property directly (available immediately from -Pfoss=true)
-val isFossBuild = rootProject.hasProperty("foss") && rootProject.property("foss").toString().toBoolean()
+// Evaluate FOSS flag using Provider - map to boolean for immediate use in build script body
+// This uses the Provider API which is configuration-cache compatible
+val isFossBuild = isFossBuildProvider.get()
+// Delete google-services.json early if FOSS build (runs during configuration phase before plugin uses it)
 if (isFossBuild) {
   file("google-services.json").delete()
 }
