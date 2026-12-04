@@ -1392,14 +1392,13 @@ afterEvaluate {
       )
     }
   }
-}
-
-// Apply plugins for non-FOSS builds
-if (!config.isExperimentalBuild && !foss) {
-  if (customGoogleServices == null) {
-    apply(plugin = libs.plugins.google.services.get().pluginId)
-  }
-  if (config.isHuaweiBuild) {
-    apply(plugin = libs.huawei.agconnect.get().group)
+  // Apply plugins for non-FOSS builds
+  if (!config.isExperimentalBuild && !foss) {
+    if (customGoogleServices == null) {
+      apply(plugin = libs.plugins.google.services.get().pluginId)
+    }
+    if (config.isHuaweiBuild) {
+      apply(plugin = libs.huawei.agconnect.get().group)
+    }
   }
 }
