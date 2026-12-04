@@ -21,8 +21,11 @@ plugins {
 }
 
 // For FOSS builds, delete google-services.json to prevent google-services plugin from configuring Firebase
-val isFossBuild = gradleFlag("foss", false)
-if (isFossBuild.get()) {
+// Use project.hasProperty for immediate evaluation at configuration time (before plugins block runs)
+val isFossBuildProvider = gradleFlag("foss", false)
+// Evaluate FOSS flag early using project property directly (available immediately from -Pfoss=true)
+val isFossBuild = project.hasProperty("foss") && project.property("foss").toString().toBoolean()
+if (isFossBuild) {
   file("google-services.json").delete()
 }
 
@@ -33,7 +36,7 @@ if (customGoogleServices != null && !customGoogleServices.exists()) {
   fatal("google_services.file: ${customGoogleServices.path} doesn't exist")
 }
 val hasGoogleServicesConfig = providers.provider { customGoogleServices != null || !config.isExperimentalBuild }
-val hasFirebaseMessaging = isFossBuild.map { !it }.zip(hasGoogleServicesConfig) { foss, hasServices ->
+val hasFirebaseMessaging = isFossBuildProvider.map { !it }.zip(hasGoogleServicesConfig) { foss, hasServices ->
   !foss && hasServices && hasGoogleServicesClient(usedGoogleServices, config.applicationId)
 }
 
@@ -491,7 +494,7 @@ android {
     buildConfigString("TDLIB_REMOTE_URL", "https://github.com/tdlib/td")
 
     buildConfigField("boolean", "EXPERIMENTAL", config.isExperimentalBuild.toString())
-    buildConfigField("boolean", "FOSS_BUILD", isFossBuild.get().toString())
+    buildConfigField("boolean", "FOSS_BUILD", isFossBuild.toString())
 
     buildConfigInt("TARGET_SDK_INT", config.build.targetSdkVersion)
 
@@ -625,9 +628,9 @@ android {
     versionName = "${config.majorVersion}.${minorVersion}"
   }
 
-  // Source sets configuration - evaluate FOSS flag lazily
+  // Source sets configuration - evaluate FOSS flag
   afterEvaluate {
-    val foss = isFossBuild.get()
+    val foss = isFossBuild
     if (!foss) {
       androidExtension.sourceSets {
         getByName("main") {
@@ -1037,7 +1040,7 @@ android {
           "src/$folderName/AndroidManifest.xml"
         )
         // Add google manifests for non-FOSS builds
-        if (!isFossBuild.get()) {
+        if (!isFossBuild) {
           variant.sources.manifests.addStaticManifestFile(
             "src/google/$folderName/AndroidManifest.xml"
           )
@@ -1262,7 +1265,7 @@ dependencies {
 
 afterEvaluate {
   // Apply conditional dependencies based on isFossBuild
-  val foss = isFossBuild.get()
+  val foss = isFossBuild
 
   if (!foss) {
     // Non-FOSS build: full Google Play Services, Firebase, etc.
