@@ -156,6 +156,10 @@ jobs:
             "$ANDROID_KEY_ALIAS" \
             "$ANDROID_KEY_PASSWORD" > "$KEYSTORE_PROPERTIES"
           printf 'keystore.file=%s\n' "$KEYSTORE_PROPERTIES" >> local.properties
+          # Create gradle.properties with FOSS flag for configuration cache compatibility
+          if [[ "${{ inputs.build_mode }}" == "foss" ]]; then
+            printf 'foss=true\n' > gradle.properties
+          fi
 
       - name: Set up Java
         uses: actions/setup-java@v4
