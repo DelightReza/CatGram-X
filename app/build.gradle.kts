@@ -14,6 +14,8 @@ plugins {
   id("java-toolchain-convention")
   id(libs.plugins.android.application.get().pluginId)
   id(libs.plugins.androidx.baselineprofile.get().pluginId)
+  // Apply google-services early (before tgx-module) to avoid variant API conflicts
+  id(libs.plugins.google.services.get().pluginId)
   id("tgx-config")
   id("tgx-module")
 }
@@ -1392,13 +1394,15 @@ afterEvaluate {
       )
     }
   }
-  // Apply plugins for non-FOSS builds
-  if (!config.isExperimentalBuild && !foss) {
-    if (customGoogleServices == null) {
-      apply(plugin = libs.plugins.google.services.get().pluginId)
+  // Configure google-services plugin (applied in plugins block)
+  // Disable for FOSS builds to avoid Firebase configuration
+  if (foss) {
+    googleServices {
+      disable.set(true)
     }
-    if (config.isHuaweiBuild) {
-      apply(plugin = libs.huawei.agconnect.get().group)
-    }
+  }
+  // Apply Huawei AGConnect plugin for non-FOSS Huawei builds
+  if (!config.isExperimentalBuild && !foss && config.isHuaweiBuild) {
+    apply(plugin = libs.huawei.agconnect.get().group)
   }
 }
