@@ -52,8 +52,27 @@ class NativePushService : Service() {
             return
         }
         createNotificationChannel()
-        startForeground(NOTIFICATION_ID, createNotification("Starting native push service..."))
+        val showNotification = Settings.instance().getNewSetting(Settings.SETTING_FLAG_SHOW_PUSH_SERVICE_NOTIFICATION)
+        if (showNotification) {
+            startForeground(NOTIFICATION_ID, createNotification("Starting native push service..."))
+        } else {
+            // Use minimal notification to keep service alive without visible notification
+            startForeground(NOTIFICATION_ID, createMinimalNotification())
+        }
         initializePush()
+    }
+
+    private fun createMinimalNotification(): Notification {
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.baseline_notifications_24)
+            .setContentTitle("")
+            .setContentText("")
+            .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setShowWhen(false)
+            .setSilent(true)
+            .build()
     }
 
     private fun createNotificationChannel() {
@@ -93,8 +112,11 @@ class NativePushService : Service() {
     }
 
     private fun updateNotification(text: String) {
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(NOTIFICATION_ID, createNotification(text))
+        val showNotification = Settings.instance().getNewSetting(Settings.SETTING_FLAG_SHOW_PUSH_SERVICE_NOTIFICATION)
+        if (showNotification) {
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.notify(NOTIFICATION_ID, createNotification(text))
+        }
     }
 
     private fun initializePush() {

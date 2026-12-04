@@ -5905,6 +5905,9 @@
   <string name="ForegroundSyncDescOn">You may periodically see **\"Checking for new messages\"** in the system tray while app is closed until all notifications are properly shown.</string>
   <string name="ForegroundSyncDescOff">You may see **\"You may have a new message\"** notification in the system tray when some notifications couldn\'t be shown.</string>
 
+  <string name="ShowPushServiceNotification">Show service notification</string>
+  <string name="ShowPushServiceNotificationDesc">Show a persistent notification when the native push service is running. This is required for the push service to stay alive on some devices.</string>
+
   <string name="UsernamesMy">Active Usernames</string>
   <string name="UsernamesMyHint">Drag and drop usernames to change order of their appearance on the profile screen.</string>
   <string name="UsernamesBot">Bot Links</string>

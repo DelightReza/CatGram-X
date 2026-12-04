@@ -19,14 +19,15 @@ plugins {
 }
 
 val config = tgxConfig.config.get()
-val isFossBuild = gradleFlag("foss", false).get()
+val isFossBuild = gradleFlag("foss", false)
 val customGoogleServices = config.googleServicesFile?.let { rootDir.resolve(it) }
 val usedGoogleServices = customGoogleServices ?: file("google-services.json")
 if (customGoogleServices != null && !customGoogleServices.exists()) {
   fatal("google_services.file: ${customGoogleServices.path} doesn't exist")
 }
-val hasFirebaseMessaging = !isFossBuild && (customGoogleServices != null || !config.isExperimentalBuild) &&
-  hasGoogleServicesClient(usedGoogleServices, config.applicationId)
+val hasFirebaseMessaging = isFossBuild.map { !it }.zip(providers.of(customGoogleServices != null || !config.isExperimentalBuild)) { foss, hasServices ->
+  !foss && hasServices && hasGoogleServicesClient(usedGoogleServices, config.applicationId)
+}
 if (!hasFirebaseMessaging && customGoogleServices != null) {
   val problem = "${customGoogleServices.path} has no client of ${config.applicationId}"
   if (config.applicationId == "org.thunderdog.challegram") {
@@ -469,7 +470,7 @@ android {
     buildConfigString("TDLIB_REMOTE_URL", "https://github.com/tdlib/td")
 
     buildConfigField("boolean", "EXPERIMENTAL", config.isExperimentalBuild.toString())
-    buildConfigField("boolean", "FOSS_BUILD", isFossBuild.toString())
+    buildConfigField("boolean", "FOSS_BUILD", isFossBuild)
 
     buildConfigInt("TARGET_SDK_INT", config.build.targetSdkVersion)
 
@@ -603,10 +604,12 @@ android {
     versionName = "${config.majorVersion}.${minorVersion}"
   }
 
-  sourceSets.getByName("main") {
-    if (!isFossBuild) {
-      kotlin.directories += "src/google/main/java"
-      java.directories += "src/google/main/java"
+  sourceSets.getByName("main").configure {
+    isFossBuild.configure { foss ->
+      if (!foss) {
+        kotlin.directories += "src/google/main/java"
+        java.directories += "src/google/main/java"
+      }
     }
   }
 
@@ -718,9 +721,11 @@ android {
             java.directories += "src/$folderName/java"
             res.directories += "src/$folderName/res"
 
-            if (!isFossBuild) {
-              kotlin.directories += "src/google/$folderName/kotlin"
-              java.directories += "src/google/$folderName/java"
+            isFossBuild.configure { foss ->
+              if (!foss) {
+                kotlin.directories += "src/google/$folderName/kotlin"
+                java.directories += "src/google/$folderName/java"
+              }
             }
           }
         }
@@ -1002,10 +1007,12 @@ android {
         variant.sources.manifests.addStaticManifestFile(
           "src/$folderName/AndroidManifest.xml"
         )
-        if (!isFossBuild) {
-          variant.sources.manifests.addStaticManifestFile(
-            "src/google/$folderName/AndroidManifest.xml"
-          )
+        isFossBuild.configure { foss ->
+          if (!foss) {
+            variant.sources.manifests.addStaticManifestFile(
+              "src/google/$folderName/AndroidManifest.xml"
+            )
+          }
         }
       }
     }
@@ -1152,44 +1159,45 @@ dependencies {
     libs.androidx.camera.view.latest
   )
   // Google Play Services: https://developers.google.com/android/guides/releases
-  if (!isFossBuild) {
-    flavorImplementation(
-      libs.google.play.services.base.legacy,
-      libs.google.play.services.base.lollipop,
-      libs.google.play.services.base.marshmallow,
-      libs.google.play.services.base.latest
-    )
-    flavorImplementation(
-      libs.google.play.services.basement.legacy,
-      libs.google.play.services.basement.lollipop,
-      libs.google.play.services.basement.marshmallow,
-      libs.google.play.services.basement.latest
-    )
-    flavorImplementation(
-      libs.google.play.services.maps.legacy,
-      libs.google.play.services.maps.lollipop,
-      libs.google.play.services.maps.marshmallow,
-      libs.google.play.services.maps.latest
-    )
-    flavorImplementation(
-      libs.google.play.services.location.legacy,
-      libs.google.play.services.location.lollipop,
-      libs.google.play.services.location.latest
-    )
-    flavorImplementation(
-      libs.google.play.services.safetynet.legacy,
-      libs.google.play.services.safetynet.latest
-    )
-    // ML Kit: https://developers.google.com/ml-kit/release-notes
-    flavorImplementation(
-      libs.google.play.services.mlkit.barcode.scanning.legacy,
-      libs.google.play.services.mlkit.barcode.scanning.latest
-    )
-    flavorImplementation(
-      libs.google.mlkit.language.id.legacy,
-      libs.google.mlkit.language.id.latest
-    )
-    // Firebase: https://firebase.google.com/support/release-notes/android
+  isFossBuild.configure { foss ->
+    if (!foss) {
+      flavorImplementation(
+        libs.google.play.services.base.legacy,
+        libs.google.play.services.base.lollipop,
+        libs.google.play.services.base.marshmallow,
+        libs.google.play.services.base.latest
+      )
+      flavorImplementation(
+        libs.google.play.services.basement.legacy,
+        libs.google.play.services.basement.lollipop,
+        libs.google.play.services.basement.marshmallow,
+        libs.google.play.services.basement.latest
+      )
+      flavorImplementation(
+        libs.google.play.services.maps.legacy,
+        libs.google.play.services.maps.lollipop,
+        libs.google.play.services.maps.marshmallow,
+        libs.google.play.services.maps.latest
+      )
+      flavorImplementation(
+        libs.google.play.services.location.legacy,
+        libs.google.play.services.location.lollipop,
+        libs.google.play.services.location.latest
+      )
+      flavorImplementation(
+        libs.google.play.services.safetynet.legacy,
+        libs.google.play.services.safetynet.latest
+      )
+      // ML Kit: https://developers.google.com/ml-kit/release-notes
+      flavorImplementation(
+        libs.google.play.services.mlkit.barcode.scanning.legacy,
+        libs.google.play.services.mlkit.barcode.scanning.latest
+      )
+      flavorImplementation(
+        libs.google.mlkit.language.id.legacy,
+        libs.google.mlkit.language.id.latest
+      )
+      // Firebase: https://firebase.google.com/support/release-notes/android
     flavorImplementation(
       libs.google.firebase.messaging.legacy,
       libs.google.firebase.messaging.lollipop,
@@ -1213,7 +1221,8 @@ dependencies {
       libs.google.recaptcha.marshmallow,
       libs.google.recaptcha.latest
     )
-  } else {
+  isFossBuild.configure { foss ->
+    if (foss) {
     // FOSS build: compile-only for Google Play Services (classes not included in APK)
     flavorCompileOnly(
       libs.google.play.services.base.legacy,
@@ -1267,6 +1276,7 @@ dependencies {
       libs.google.recaptcha.marshmallow,
       libs.google.recaptcha.latest
     )
+    }
   }
   // AndroidX/media: https://github.com/androidx/media/blob/release/RELEASENOTES.md
   flavorImplementation(
@@ -1296,22 +1306,26 @@ dependencies {
   )
   sinceMarshmallowImplementation(libs.androidx.media.inspector.latest)
   // Play In-App Updates: https://developer.android.com/reference/com/google/android/play/core/release-notes-in_app_updates
-  if (!isFossBuild) {
-    implementation(libs.google.play.app.update)
-  } else {
-    compileOnly(libs.google.play.app.update)
+  isFossBuild.configure { foss ->
+    if (foss) {
+      compileOnly(libs.google.play.app.update)
+    } else {
+      implementation(libs.google.play.app.update)
+    }
   }
   // Play Billing: https://developer.android.com/google/play/billing/release-notes
-  if (!isFossBuild) {
-    sinceLollipopImplementation(
-      libs.google.play.billing.lollipop,
-      libs.google.play.billing.latest
-    )
-  } else {
-    sinceLollipopCompileOnly(
-      libs.google.play.billing.lollipop,
-      libs.google.play.billing.latest
-    )
+  isFossBuild.configure { foss ->
+    if (foss) {
+      sinceLollipopCompileOnly(
+        libs.google.play.billing.lollipop,
+        libs.google.play.billing.latest
+      )
+    } else {
+      sinceLollipopImplementation(
+        libs.google.play.billing.lollipop,
+        libs.google.play.billing.latest
+      )
+    }
   }
   // The Checker Framework: https://checkerframework.org/CHANGELOG.md
   compileOnly(libs.annotations.checkerframework)
@@ -1355,11 +1369,13 @@ dependencies {
   }
 }
 
-if (!config.isExperimentalBuild && !isFossBuild) {
-  if (customGoogleServices == null) {
-    apply(plugin = libs.plugins.google.services.get().pluginId)
-  }
-  if (config.isHuaweiBuild) {
-    apply(plugin = libs.huawei.agconnect.get().group)
+isFossBuild.configure { foss ->
+  if (!config.isExperimentalBuild && !foss) {
+    if (customGoogleServices == null) {
+      apply(plugin = libs.plugins.google.services.get().pluginId)
+    }
+    if (config.isHuaweiBuild) {
+      apply(plugin = libs.huawei.agconnect.get().group)
+    }
   }
 }
