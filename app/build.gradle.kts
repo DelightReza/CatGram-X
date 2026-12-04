@@ -619,9 +619,11 @@ android {
   afterEvaluate {
     val foss = isFossBuild.get()
     if (!foss) {
-      sourceSets.getByName("main") {
-        kotlin.srcDir("src/google/main/kotlin")
-        java.srcDir("src/google/main/java")
+      sourceSets {
+        getByName("main") {
+          kotlin.srcDir("src/google/main/kotlin")
+          java.srcDir("src/google/main/java")
+        }
       }
     }
   }
@@ -1015,32 +1017,36 @@ android {
         variant.sources.manifests.addStaticManifestFile(
           "src/$folderName/AndroidManifest.xml"
         )
-        // google manifests are added in afterEvaluate block below
+        // Add google manifests for non-FOSS builds
+        if (!isFossBuild.get()) {
+          variant.sources.manifests.addStaticManifestFile(
+            "src/google/$folderName/AndroidManifest.xml"
+          )
+        }
       }
     }
   }
 }
 
-// Add google source sets and manifests for non-FOSS builds
+// Add google source sets for non-FOSS builds
 afterEvaluate {
   val foss = isFossBuild.get()
   if (!foss) {
-    // Add google source sets to main and flavor source sets
-    sourceSets.getByName("main") {
-      kotlin.srcDir("src/google/main/kotlin")
-      java.srcDir("src/google/main/java")
-    }
-    Sdk.VARIANTS.values.forEach { sdkVariant ->
-      val extraFolders = findExtraFolders(sdkVariant)
-      extraFolders.forEach { folderName ->
-        sourceSets.getByName(sdkVariant.flavor) {
-          kotlin.srcDir("src/google/$folderName/kotlin")
-          java.srcDir("src/google/$folderName/java")
+    android {
+      sourceSets {
+        getByName("main") {
+          kotlin.srcDir("src/google/main/kotlin")
+          java.srcDir("src/google/main/java")
         }
-        // Add google manifests
-        android.sourceSets.getByName(sdkVariant.flavor).manifests.addStaticManifestFile(
-          "src/google/$folderName/AndroidManifest.xml"
-        )
+        Sdk.VARIANTS.values.forEach { sdkVariant ->
+          val extraFolders = findExtraFolders(sdkVariant)
+          extraFolders.forEach { folderName ->
+            getByName(sdkVariant.flavor) {
+              kotlin.srcDir("src/google/$folderName/kotlin")
+              java.srcDir("src/google/$folderName/java")
+            }
+          }
+        }
       }
     }
   }
