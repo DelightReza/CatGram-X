@@ -29,8 +29,11 @@ val hasGoogleServicesConfig = providers.provider { customGoogleServices != null 
 val hasFirebaseMessaging = isFossBuild.map { !it }.zip(hasGoogleServicesConfig) { foss, hasServices ->
   !foss && hasServices && hasGoogleServicesClient(usedGoogleServices, config.applicationId)
 }
-hasFirebaseMessaging.configure { firebase ->
-  if (!firebase && customGoogleServices != null) {
+
+// Check Firebase messaging configuration after evaluation
+afterEvaluate {
+  val firebaseEnabled = hasFirebaseMessaging.get()
+  if (!firebaseEnabled && customGoogleServices != null) {
     val problem = "${customGoogleServices.path} has no client of ${config.applicationId}"
     if (config.applicationId == "org.thunderdog.challegram") {
       fatal("$problem: notifications in the app won't work")
@@ -38,6 +41,7 @@ hasFirebaseMessaging.configure { firebase ->
     logger.warn("$problem: pushes of Firebase are off")
   }
 }
+
 val useLegacyPackaging = tgxConfig.useLegacyPackaging.get()
 val useLegacyNdk = tgxConfig.useLegacyNdk.get()
 val globalAbiFilters = tgxConfig.abiFilters.get()
@@ -47,9 +51,6 @@ val appliedNdkVersion = if (useLegacyNdk) {
   config.build.primaryNdkVersion
 }
 val ndkMinSdkVersion = appliedNdkVersion.ndkVersionToMinSdk()
-val useLegacyPackaging = tgxConfig.useLegacyPackaging.get()
-val useLegacyNdk = tgxConfig.useLegacyNdk.get()
-val globalAbiFilters = tgxConfig.abiFilters.get()
 
 val validateGitSetupTask = tasks.register<ValidateGitSetupTask>("validateGitSetup") {
   group = "Setup"
