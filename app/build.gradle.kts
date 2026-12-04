@@ -624,6 +624,15 @@ android {
           kotlin.srcDir("src/google/main/kotlin")
           java.srcDir("src/google/main/java")
         }
+        Sdk.VARIANTS.values.forEach { sdkVariant ->
+          val extraFolders = findExtraFolders(sdkVariant)
+          extraFolders.forEach { folderName ->
+            getByName(sdkVariant.flavor) {
+              kotlin.srcDir("src/google/$folderName/kotlin")
+              java.srcDir("src/google/$folderName/java")
+            }
+          }
+        }
       }
     }
   }
@@ -1022,30 +1031,6 @@ android {
           variant.sources.manifests.addStaticManifestFile(
             "src/google/$folderName/AndroidManifest.xml"
           )
-        }
-      }
-    }
-  }
-}
-
-// Add google source sets for non-FOSS builds
-afterEvaluate {
-  val foss = isFossBuild.get()
-  if (!foss) {
-    android {
-      sourceSets {
-        getByName("main") {
-          kotlin.srcDir("src/google/main/kotlin")
-          java.srcDir("src/google/main/java")
-        }
-        Sdk.VARIANTS.values.forEach { sdkVariant ->
-          val extraFolders = findExtraFolders(sdkVariant)
-          extraFolders.forEach { folderName ->
-            getByName(sdkVariant.flavor) {
-              kotlin.srcDir("src/google/$folderName/kotlin")
-              java.srcDir("src/google/$folderName/java")
-            }
-          }
         }
       }
     }
