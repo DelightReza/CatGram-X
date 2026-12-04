@@ -124,7 +124,8 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          BUILD_MODE: ${{ inputs.build_mode }}
+          # Use 'foss' as default for push events (inputs.build_mode only exists for workflow_dispatch)
+          BUILD_MODE: ${{ inputs.build_mode || 'foss' }}
         run: |
           : "${APP_ID:?APP_ID is required}"
           : "${APP_NAME:?APP_NAME is required}"
@@ -192,7 +193,8 @@ jobs:
       - name: Build and verify latest release APKs
         env:
           ABI: ${{ matrix.abi }}
-          BUILD_MODE: ${{ inputs.build_mode }}
+          # Use 'foss' as default for push events (inputs.build_mode only exists for workflow_dispatch)
+          BUILD_MODE: ${{ inputs.build_mode || 'foss' }}
         run: |
           FOSS_FLAG=""
           if [[ "$BUILD_MODE" == "foss" ]]; then
@@ -235,7 +237,8 @@ jobs:
       - name: Download signed release APK
         uses: actions/download-artifact@v4
         with:
-          pattern: latest-release-apk-*-${{ inputs.build_mode }}
+          # Use 'foss' as default for push events (inputs.build_mode only exists for workflow_dispatch)
+          pattern: latest-release-apk-*-${{ inputs.build_mode || 'foss' }}
           path: release-apk
           merge-multiple: true
 
