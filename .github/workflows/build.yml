@@ -124,6 +124,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          BUILD_MODE: ${{ inputs.build_mode }}
         run: |
           : "${APP_ID:?APP_ID is required}"
           : "${APP_NAME:?APP_NAME is required}"
@@ -157,7 +158,7 @@ jobs:
             "$ANDROID_KEY_PASSWORD" > "$KEYSTORE_PROPERTIES"
           printf 'keystore.file=%s\n' "$KEYSTORE_PROPERTIES" >> local.properties
           # Create gradle.properties with FOSS flag for configuration cache compatibility
-          if [[ "${{ inputs.build_mode }}" == "foss" ]]; then
+          if [[ "$BUILD_MODE" == "foss" ]]; then
             printf 'foss=true\n' > gradle.properties
           fi
 
