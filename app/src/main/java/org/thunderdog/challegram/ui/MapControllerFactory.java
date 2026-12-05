@@ -24,6 +24,7 @@ public final class MapControllerFactory {
     if (BuildConfig.FOSS_BUILD) {
       return null; // External maps fallback
     }
-    return new MapGoogleController(context, tdlib);
+    // Google implementation is in google source set
+    throw new UnsupportedOperationException("MapControllerFactory not available in FOSS build");
   }
 }

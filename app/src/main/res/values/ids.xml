@@ -1052,6 +1052,7 @@
   <item type="id" name="btn_tgcalls" />
   <item type="id" name="btn_openssl" />
   <item type="id" name="btn_pushService" />
+  <item type="id" name="btn_showPushServiceNotification" />
   <item type="id" name="btn_tdlib_verbosity" />
   <item type="id" name="btn_tdlib_resetLogSettings" />
   <item type="id" name="btn_tdlib_logSize" />
