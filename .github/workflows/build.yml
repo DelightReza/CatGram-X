@@ -225,7 +225,7 @@ jobs:
       - name: Upload signed APKs for ${{ matrix.abi }}
         uses: actions/upload-artifact@v4
         with:
-          name: latest-release-apk-${{ matrix.abi }}-${{ inputs.build_mode }}
+          name: latest-release-apk-${{ matrix.abi }}-${{ inputs.build_mode || 'foss' }}
           path: app/build/outputs/apk/latest/release/*.apk
           if-no-files-found: error
 
