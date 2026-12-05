@@ -1071,6 +1071,11 @@ if (hasTests) {
   apply(plugin = "tgx-tests-app")
 }
 
+// Increase heap size for Java compilation to avoid OutOfMemoryError on CI
+tasks.withType<JavaCompile>().configureEach {
+  options.forkOptions.memoryMaximumSize.set(6.gb)
+}
+
 extensions.configure<BaselineProfileConsumerExtension> {
   mergeIntoMain = false
   automaticGenerationDuringBuild = false

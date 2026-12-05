@@ -159,10 +159,11 @@ jobs:
             "$ANDROID_KEY_PASSWORD" > "$KEYSTORE_PROPERTIES"
           printf 'keystore.file=%s\n' "$KEYSTORE_PROPERTIES" >> local.properties
           # Create gradle.properties with FOSS flag and JVM args for configuration cache compatibility
+          # Use 6GB heap for GitHub Actions runners (7GB available)
           if [[ "$BUILD_MODE" == "foss" ]]; then
-            printf 'foss=true\norg.gradle.jvmargs=-Xmx4g\n' > gradle.properties
+            printf 'foss=true\norg.gradle.jvmargs=-Xmx6g\n' > gradle.properties
           else
-            printf 'org.gradle.jvmargs=-Xmx4g\n' > gradle.properties
+            printf 'org.gradle.jvmargs=-Xmx6g\n' > gradle.properties
           fi
 
       - name: Set up Java
@@ -197,7 +198,7 @@ jobs:
           ABI: ${{ matrix.abi }}
           # Use 'foss' as default for push events (inputs.build_mode only exists for workflow_dispatch)
           BUILD_MODE: ${{ inputs.build_mode || 'foss' }}
-          GRADLE_OPTS: "-Xmx4g"
+          GRADLE_OPTS: "-Xmx6g"
         run: |
           FOSS_FLAG=""
           if [[ "$BUILD_MODE" == "foss" ]]; then
