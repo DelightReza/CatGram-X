@@ -366,6 +366,14 @@ public class AppUpdater implements FileUpdateListener, ConnectionListener {
     }
   }
 
+  /**
+   * Stub for Google Play update flow activity result.
+   * Only used in Google builds - does nothing in FOSS builds.
+   */
+  public void onGooglePlayFlowActivityResult (int resultCode, Intent data) {
+    // No-op in FOSS builds
+  }
+
   private void onUpdateDownloading () {
     if (state != State.AVAILABLE)
       return;
