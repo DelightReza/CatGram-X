@@ -827,7 +827,7 @@ android {
       }
       // Add proguard rules for FOSS builds to ignore missing Google Play Services classes
       if (isFossBuild) {
-        variant.proguardFiles.add(project.layout.projectDirectory.file("proguard-foss-rules.pro"))
+        variant.proguardFiles.add(project.rootProject.layout.projectDirectory.file("proguard-foss-rules.pro"))
       }
       variant.sources.res?.addGeneratedSourceDirectory(
         fetchLocalizedStrings, FetchLocalizedStringsTask::resOutputDir
