@@ -1073,7 +1073,7 @@ if (hasTests) {
 
 // Increase heap size for Java compilation to avoid OutOfMemoryError on CI
 tasks.withType<JavaCompile>().configureEach {
-  options.forkOptions.memoryMaximumSize = 6L * 1024 * 1024 * 1024
+  options.forkOptions.memoryMaximumSize = "6g"
 }
 
 extensions.configure<BaselineProfileConsumerExtension> {
