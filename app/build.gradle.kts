@@ -663,6 +663,14 @@ android {
           }
         }
       }
+    } else {
+      // For FOSS builds, add the foss source set with fallback implementations
+      androidExtension.sourceSets {
+        getByName("main") {
+          kotlin.srcDir("src/foss/main/kotlin")
+          java.srcDir("src/foss/main/java")
+        }
+      }
     }
   }
 
