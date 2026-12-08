@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <!-- Background circle with CatGram-X blue -->
+  <circle cx="54" cy="54" r="54" fill="#2AABEE"/>
+
+  <!-- Cat face - white silhouette, sized to fit in 66dp safe zone (centered at 54,54) -->
+  <g fill="#FFFFFF" transform="translate(54, 54)">
+    <!-- Cat head - smaller, centered in safe zone -->
+    <ellipse cx="0" cy="4" rx="22" ry="20"/>
+
+    <!-- Cat ears - shorter, within safe zone -->
+    <path d="M-20 -18 Q-24 -30 -12 -28 Q-4 -26 -2 -18 Z"/>
+    <path d="M20 -18 Q24 -30 12 -28 Q4 -26 2 -18 Z"/>
+
+    <!-- Inner ears (pink) -->
+    <path fill="#FF6B9D" d="M-18 -16 Q-20 -25 -10 -24 Q-6 -22 -4 -16 Z"/>
+    <path fill="#FF6B9D" d="M18 -16 Q20 -25 10 -24 Q6 -22 4 -16 Z"/>
+
+    <!-- Eyes -->
+    <ellipse cx="-11" cy="0" rx="4" ry="5" fill="#17415B"/>
+    <ellipse cx="11" cy="0" rx="4" ry="5" fill="#17415B"/>
+
+    <!-- Eye highlights -->
+    <ellipse cx="-12" cy="-2" rx="1.2" ry="1.2" fill="#FFFFFF"/>
+    <ellipse cx="10" cy="-2" rx="1.2" ry="1.2" fill="#FFFFFF"/>
+
+    <!-- Nose -->
+    <ellipse cx="0" cy="8" rx="2" ry="1.2" fill="#FF6B9D"/>
+
+    <!-- Mouth -->
+    <path d="M0 10 Q0 13 -5 15 M0 10 Q0 13 5 15" stroke="#17415B" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+
+    <!-- Whiskers - shorter, within safe zone -->
+    <path d="M-16 8 Q-20 7 -23 6 M-16 11 Q-20 12 -23 13 M-16 14 Q-20 15 -23 16" stroke="#17415B" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <path d="M16 8 Q20 7 23 6 M16 11 Q20 12 23 13 M16 14 Q20 15 23 16" stroke="#17415B" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- Subtle "X" mark on the cat's collar area -->
+  <g fill="#FFFFFF" opacity="0.3">
+    <path d="M46 70 L51 75 M51 70 L46 75" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

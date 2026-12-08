@@ -1,20 +1,30 @@
-# [Telegram X](https://play.google.com/store/apps/details?id=org.thunderdog.challegram) — a slick experimental Telegram client based on [TDLib](https://core.telegram.org/tdlib).
+# CatGram X
+
+<div align="center">
+  <img src="images/catgram-x-logo.png" alt="CatGram X logo" width="180" />
+</div>
+
+CatGram X is an independent Android fork of [Telegram X](https://github.com/TGX-Android/Telegram-X), an experimental Telegram client based on [TDLib](https://core.telegram.org/tdlib). It is maintained separately and is not an official Telegram or Telegram X release.
 
 ![Telegram X](/images/feature.png)
 
-This is the complete source code and the build instructions for the official alternative Android client for the Telegram messenger, based on the [Telegram API](https://core.telegram.org/api) and the [MTProto](https://core.telegram.org/mtproto) secure protocol via [TDLib](https://github.com/TGX-Android/tdlib).
+This repository contains CatGram X source code and build instructions. The client communicates using the [Telegram API](https://core.telegram.org/api) and the [MTProto](https://core.telegram.org/mtproto) protocol through TDLib.
 
-* [**Telegram X** on Google Play](http://play.google.com/store/apps/details?id=org.thunderdog.challegram) ([subscribe to beta](https://play.google.com/apps/testing/org.thunderdog.challegram))
-* [APKs and Build Info](https://t.me/tgx_log)
-* [Bot to verify APK hash](https://t.me/tgx_bot)
+* [**CatGram X source code**](https://github.com/DelightReza/CatGram-X)
+* [CatGram X releases](https://github.com/DelightReza/CatGram-X/releases)
+* [Upstream Telegram X project](https://github.com/TGX-Android/Telegram-X)
 
 <details>
 <summary>Other sources</summary>
 
-* [**Telegram X** on Huawei AppGallery](https://appgallery.huawei.com/app/C101754199)
-* [**GitHub Releases**](https://github.com/TGX-Android/Telegram-X/releases)
+* [Official Telegram X on Google Play](https://play.google.com/store/apps/details?id=org.thunderdog.challegram)
+* [Official Telegram X releases](https://github.com/TGX-Android/Telegram-X/releases)
 
 </details>
+
+## Features
+
+CatGram X builds on Telegram X's Android client and includes Telegram messaging, groups and channels, media sharing and playback, voice and video calls, themes, chat folders, privacy controls, and language settings. The available features follow the upstream project and may vary by build and device.
 
 ## Build instructions
 
@@ -55,8 +65,8 @@ This is the complete source code and the build instructions for the official alt
 
 ### Building
 
-1. `$ git clone --recursive https://github.com/TGX-Android/Telegram-X tgx`
-2. In case you forgot the `--recursive` flag, `cd` into `tgx` directory and run: `$ git submodule update --init --recursive`
+1. `$ git clone --recursive https://github.com/DelightReza/CatGram-X catgram-x`
+2. In case you forgot the `--recursive` flag, `cd` into `catgram-x` directory and run: `$ git submodule update --init --recursive`
 3. Open project via **[Android Studio](https://developer.android.com/studio/)** or build manually from the command line: `./gradlew assembleLatestDebug`
 4. If build fails, follow the instructions provided in the error message.
 
@@ -70,7 +80,7 @@ This is the complete source code and the build instructions for the official alt
    \# Telegram API credentials obtained at previous step
    telegram.api_id=YOUR_TELEGRAM_API_ID
    telegram.api_hash=YOUR_TELEGRAM_API_HASH</pre>
-3. [Setup Firebase](https://firebase.google.com/docs/android/setup) and replace `google-services.json` with the one that's suitable for your `app.id`
+3. Configure `app.id`, `app.name`, and the other app properties in `local.properties`. For Firebase notifications, set up Firebase for that application ID and replace `app/google-services.json` with its matching configuration.
 
 ### Commands
 
@@ -149,7 +159,7 @@ Once obtained, there are three ways to find out the commit for the specific chec
 
 ## License
 
-`Telegram X` is licensed under the terms of the GNU General Public License v3.0.
+CatGram X is licensed under the terms of the GNU General Public License v3.0, in accordance with the upstream project license.
 
 For more information, see [LICENSE](/LICENSE) file.
 
@@ -161,6 +171,6 @@ List of third-party components used in **Telegram X** can be found [here](/docs/
 
 ## Contributions
 
-**Telegram X** welcomes contributions. Check out [pull request template](/docs/PULL_REQUEST_TEMPLATE.md), [code style](/docs/CODE_STYLE.md) and [guide for contributors](/docs/GUIDE.md) to learn more about Telegram X internals before creating the first pull request.
+Contributions to CatGram X are welcome. Check out [pull request template](/docs/PULL_REQUEST_TEMPLATE.md), [code style](/docs/CODE_STYLE.md) and [guide for contributors](/docs/GUIDE.md) to learn more about the codebase before creating the first pull request.
 
 If you are a regular user and experience a problem with Telegram X, the best place to look for solution is [Telegram X chat](https://t.me/tgandroidtests) — a community with over 4 thousand members. Please do not use this repository to ask questions: if you have general issue with Telegram, refer to [FAQ](http://telegram.org/faq) or contact [Telegram Support](https://telegram.org/faq#telegram-support).
