@@ -13,6 +13,7 @@ obj
 *.iml
 
 /builds
+build-apk.sh
 
 /captures
 /local.properties
