@@ -14,8 +14,25 @@ plugins {
   id("java-toolchain-convention")
   id(libs.plugins.android.application.get().pluginId)
   id(libs.plugins.androidx.baselineprofile.get().pluginId)
+  // Apply google-services with apply=false to conditionally apply later based on FOSS flag
+  id(libs.plugins.google.services.get().pluginId) apply false
   id("tgx-config")
   id("tgx-module")
+}
+
+// For FOSS builds, delete google-services.json to prevent google-services plugin from configuring Firebase
+// Use Provider API for lazy evaluation (compatible with configuration cache)
+// The foss property is set in gradle.properties by the workflow
+val isFossBuildProvider = gradleFlag("foss", false)
+// Evaluate FOSS flag using Provider - map to boolean for immediate use in build script body
+val isFossBuild = isFossBuildProvider.get()
+// Delete google-services.json early if FOSS build (runs during configuration phase before plugin uses it)
+if (isFossBuild) {
+  file("google-services.json").delete()
+}
+// Conditionally apply google-services plugin only for Google builds (not FOSS)
+if (!isFossBuild) {
+  apply(plugin = "com.google.gms.google-services")
 }
 
 val config = tgxConfig.config.get()
@@ -24,15 +41,23 @@ val usedGoogleServices = customGoogleServices ?: file("google-services.json")
 if (customGoogleServices != null && !customGoogleServices.exists()) {
   fatal("google_services.file: ${customGoogleServices.path} doesn't exist")
 }
-val hasFirebaseMessaging = (customGoogleServices != null || !config.isExperimentalBuild) &&
-  hasGoogleServicesClient(usedGoogleServices, config.applicationId)
-if (!hasFirebaseMessaging && customGoogleServices != null) {
-  val problem = "${customGoogleServices.path} has no client of ${config.applicationId}"
-  if (config.applicationId == "org.thunderdog.challegram") {
-    fatal("$problem: notifications in the app won't work")
-  }
-  logger.warn("$problem: pushes of Firebase are off")
+val hasGoogleServicesConfig = providers.provider { customGoogleServices != null || !config.isExperimentalBuild }
+val hasFirebaseMessaging = isFossBuildProvider.map { !it }.zip(hasGoogleServicesConfig) { foss, hasServices ->
+  !foss && hasServices && hasGoogleServicesClient(usedGoogleServices, config.applicationId)
 }
+
+// Check Firebase messaging configuration after evaluation
+afterEvaluate {
+  val firebaseEnabled = hasFirebaseMessaging.get()
+  if (!firebaseEnabled && customGoogleServices != null) {
+    val problem = "${customGoogleServices.path} has no client of ${config.applicationId}"
+    if (config.applicationId == "org.thunderdog.challegram") {
+      fatal("$problem: notifications in the app won't work")
+    }
+    logger.warn("$problem: pushes of Firebase are off")
+  }
+}
+
 val useLegacyPackaging = tgxConfig.useLegacyPackaging.get()
 val useLegacyNdk = tgxConfig.useLegacyNdk.get()
 val globalAbiFilters = tgxConfig.abiFilters.get()
@@ -140,13 +165,23 @@ val generateExceptions = tasks.register<GenerateExceptionsTask>("updateException
     "generated/tgx/exceptions/kotlin"
   ))
 }
-val validateApiTokens = tasks.register<ValidateApiTokensTask>("validateApiTokens") {
-  group = "Setup"
-  description = "Validates some API tokens to make sure they work properly and won't cause problems"
-  applicationId.set(
-    config.applicationId
-  )
-  googleServicesJson.fileValue(usedGoogleServices)
+// validateApiTokens is only for non-FOSS builds since it requires google-services.json
+// For FOSS builds, we delete google-services.json early so this task would fail
+val validateApiTokens = if (!isFossBuild) {
+  tasks.register<ValidateApiTokensTask>("validateApiTokens") {
+    group = "Setup"
+    description = "Validates some API tokens to make sure they work properly and won't cause problems"
+    applicationId.set(
+      config.applicationId
+    )
+    googleServicesJson.fileValue(usedGoogleServices)
+  }
+} else {
+  tasks.register("validateApiTokens") {
+    group = "Setup"
+    description = "Validates some API tokens to make sure they work properly and won't cause problems (skipped for FOSS build)"
+    enabled = false
+  }
 }
 val fetchLocalizedStrings = tasks.register<FetchLocalizedStringsTask>("fetchLocalizedStrings") {
   group = "Setup"
@@ -404,6 +439,9 @@ val buildNativeTasks = mutableMapOf<String, TaskProvider<*>>()
 android {
   namespace = "org.thunderdog.challegram"
 
+  // Capture android extension for use in afterEvaluate where delegate changes
+  val androidExtension = this@android
+
   lint {
     disable += arrayOf(
       "MissingTranslation",
@@ -447,12 +485,16 @@ android {
     resValue("string", "account_type", "${config.applicationId}.sync.account")
     resValue("string", "content_authority", "${config.applicationId}.sync.provider")
 
-    if (hasFirebaseMessaging && customGoogleServices != null) {
-      googleServicesValues(customGoogleServices, config.applicationId).forEach { (name, value) ->
-        resValue("string", name, value)
+    // Firebase messaging config - evaluate lazily via afterEvaluate
+    afterEvaluate {
+      val firebaseEnabled = hasFirebaseMessaging.get()
+      if (firebaseEnabled && customGoogleServices != null) {
+        googleServicesValues(customGoogleServices, config.applicationId).forEach { (name, value) ->
+          resValue("string", name, value)
+        }
       }
     }
-    buildConfigBool("FIREBASE_MESSAGING_ENABLED", hasFirebaseMessaging)
+    buildConfigBool("FIREBASE_MESSAGING_ENABLED", hasFirebaseMessaging.get())
 
     buildConfigString("PROJECT_NAME", config.applicationName)
     buildConfigString("SAFETYNET_API_KEY", config.safetyNetToken)
@@ -471,6 +513,7 @@ android {
     buildConfigString("TDLIB_REMOTE_URL", "https://github.com/tdlib/td")
 
     buildConfigField("boolean", "EXPERIMENTAL", config.isExperimentalBuild.toString())
+    buildConfigField("boolean", "FOSS_BUILD", isFossBuild.toString())
 
     buildConfigInt("TARGET_SDK_INT", config.build.targetSdkVersion)
 
@@ -606,10 +649,34 @@ android {
     versionName = "${config.majorVersion}.${minorVersion}"
   }
 
-  sourceSets.getByName("main") {
-    // TODO: Exclude in FOSS variant
-    kotlin.directories += "src/google/main/java"
-    java.directories += "src/google/main/java"
+  // Source sets configuration - evaluate FOSS flag
+  afterEvaluate {
+    val foss = isFossBuild
+    if (!foss) {
+      androidExtension.sourceSets {
+        getByName("main") {
+          kotlin.srcDir("src/google/main/kotlin")
+          java.srcDir("src/google/main/java")
+        }
+        Sdk.VARIANTS.values.forEach { sdkVariant ->
+          val extraFolders = findExtraFolders(sdkVariant)
+          extraFolders.forEach { folderName ->
+            getByName(sdkVariant.flavor) {
+              kotlin.srcDir("src/google/$folderName/kotlin")
+              java.srcDir("src/google/$folderName/java")
+            }
+          }
+        }
+      }
+    } else {
+      // For FOSS builds, add the foss source set with fallback implementations
+      androidExtension.sourceSets {
+        getByName("main") {
+          kotlin.srcDir("src/foss/main/kotlin")
+          java.srcDir("src/foss/main/java")
+        }
+      }
+    }
   }
 
   lint {
@@ -719,13 +786,11 @@ android {
           }
           val extraFolders = findExtraFolders(variant)
           extraFolders.forEach { folderName ->
-            kotlin.directories += "src/$folderName/kotlin"
-            java.directories += "src/$folderName/java"
-            res.directories += "src/$folderName/res"
+            kotlin.srcDir("src/$folderName/kotlin")
+            java.srcDir("src/$folderName/java")
+            res.srcDir("src/$folderName/res")
 
-            // TODO: Exclude in FOSS variant
-            kotlin.directories += "src/google/$folderName/kotlin"
-            java.directories += "src/google/$folderName/java"
+            // google source set is added in afterEvaluate block below
           }
         }
 
@@ -773,8 +838,14 @@ android {
 
   androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
-      if (!config.isExperimentalBuild) {
+      if (!config.isExperimentalBuild && !isFossBuild) {
         variant.lifecycleTasks.registerPreBuild(validateApiTokens)
+      }
+      // Add proguard rules to keep theme system classes (applies to all builds)
+      variant.proguardFiles.add(project.rootProject.layout.projectDirectory.file("proguard-theme-rules.pro"))
+      // Add proguard rules for FOSS builds to ignore missing Google Play Services classes
+      if (isFossBuild) {
+        variant.proguardFiles.add(project.rootProject.layout.projectDirectory.file("proguard-foss-rules.pro"))
       }
       variant.sources.res?.addGeneratedSourceDirectory(
         fetchLocalizedStrings, FetchLocalizedStringsTask::resOutputDir
@@ -1012,10 +1083,12 @@ android {
         variant.sources.manifests.addStaticManifestFile(
           "src/$folderName/AndroidManifest.xml"
         )
-        // TODO: Exclude in FOSS variant
-        variant.sources.manifests.addStaticManifestFile(
-          "src/google/$folderName/AndroidManifest.xml"
-        )
+        // Add google manifests for non-FOSS builds
+        if (!isFossBuild) {
+          variant.sources.manifests.addStaticManifestFile(
+            "src/google/$folderName/AndroidManifest.xml"
+          )
+        }
       }
     }
   }
@@ -1024,6 +1097,11 @@ android {
 val hasTests = rootDir.resolve("tests/.git").exists()
 if (hasTests) {
   apply(plugin = "tgx-tests-app")
+}
+
+// Increase heap size for Java compilation to avoid OutOfMemoryError on CI
+tasks.withType<JavaCompile>().configureEach {
+  options.forkOptions.memoryMaximumSize = "6g"
 }
 
 extensions.configure<BaselineProfileConsumerExtension> {
@@ -1175,66 +1253,7 @@ dependencies {
   sinceNougatImplementation(libs.androidx.credentials.latest)
   sinceNougatImplementation(libs.androidx.credentials.play.services.auth.latest)
   // Google Play Services: https://developers.google.com/android/guides/releases
-  flavorImplementation(
-    libs.google.play.services.base.legacy,
-    libs.google.play.services.base.lollipop,
-    libs.google.play.services.base.marshmallow,
-    libs.google.play.services.base.latest
-  )
-  flavorImplementation(
-    libs.google.play.services.basement.legacy,
-    libs.google.play.services.basement.lollipop,
-    libs.google.play.services.basement.marshmallow,
-    libs.google.play.services.basement.latest
-  )
-  flavorImplementation(
-    libs.google.play.services.maps.legacy,
-    libs.google.play.services.maps.lollipop,
-    libs.google.play.services.maps.marshmallow,
-    libs.google.play.services.maps.latest
-  )
-  flavorImplementation(
-    libs.google.play.services.location.legacy,
-    libs.google.play.services.location.lollipop,
-    libs.google.play.services.location.latest
-  )
-  flavorImplementation(
-    libs.google.play.services.safetynet.legacy,
-    libs.google.play.services.safetynet.latest
-  )
-  // ML Kit: https://developers.google.com/ml-kit/release-notes
-  flavorImplementation(
-    libs.google.play.services.mlkit.barcode.scanning.legacy,
-    libs.google.play.services.mlkit.barcode.scanning.latest
-  )
-  flavorImplementation(
-    libs.google.mlkit.language.id.legacy,
-    libs.google.mlkit.language.id.latest
-  )
-  // Firebase: https://firebase.google.com/support/release-notes/android
-  flavorImplementation(
-    libs.google.firebase.messaging.legacy,
-    libs.google.firebase.messaging.lollipop,
-    libs.google.firebase.messaging.marshmallow,
-    libs.google.firebase.messaging.latest
-  ) {
-    exclude(group = "com.google.firebase", module = "firebase-core")
-    exclude(group = "com.google.firebase", module = "firebase-analytics")
-    exclude(group = "com.google.firebase", module = "firebase-measurement-connector")
-  }
-  // Play Integrity: https://developer.android.com/google/play/integrity/reference/com/google/android/play/core/release-notes
-  flavorImplementation(
-    libs.google.play.integrity.legacy,
-    libs.google.play.integrity.lollipop,
-    libs.google.play.integrity.latest
-  )
-  // ReCaptcha: https://cloud.google.com/recaptcha/docs/release-notes
-  flavorImplementation(
-    libs.google.recaptcha.legacy,
-    libs.google.recaptcha.lollipop,
-    libs.google.recaptcha.marshmallow,
-    libs.google.recaptcha.latest
-  )
+  // These dependencies are conditionally applied based on isFossBuild in afterEvaluate
   // AndroidX/media: https://github.com/androidx/media/blob/release/RELEASENOTES.md
   flavorImplementation(
     libs.androidx.media.common.legacy,
@@ -1263,12 +1282,8 @@ dependencies {
   )
   sinceMarshmallowImplementation(libs.androidx.media.inspector.latest)
   // Play In-App Updates: https://developer.android.com/reference/com/google/android/play/core/release-notes-in_app_updates
-  implementation(libs.google.play.app.update)
   // Play Billing: https://developer.android.com/google/play/billing/release-notes
-  sinceLollipopImplementation(
-    libs.google.play.billing.lollipop,
-    libs.google.play.billing.latest
-  )
+  // These are conditionally applied in afterEvaluate based on isFossBuild
   // The Checker Framework: https://checkerframework.org/CHANGELOG.md
   compileOnly(libs.annotations.checkerframework)
   // OkHttp: https://github.com/square/okhttp/blob/master/CHANGELOG.md
@@ -1311,11 +1326,147 @@ dependencies {
   }
 }
 
-if (!config.isExperimentalBuild) {
-  if (customGoogleServices == null) {
-    apply(plugin = libs.plugins.google.services.get().pluginId)
+afterEvaluate {
+  // Apply conditional dependencies based on isFossBuild
+  val foss = isFossBuild
+
+  if (!foss) {
+    // Non-FOSS build: full Google Play Services, Firebase, etc.
+    dependencies {
+      flavorImplementation(
+        libs.google.play.services.base.legacy,
+        libs.google.play.services.base.lollipop,
+        libs.google.play.services.base.marshmallow,
+        libs.google.play.services.base.latest
+      )
+      flavorImplementation(
+        libs.google.play.services.basement.legacy,
+        libs.google.play.services.basement.lollipop,
+        libs.google.play.services.basement.marshmallow,
+        libs.google.play.services.basement.latest
+      )
+      flavorImplementation(
+        libs.google.play.services.maps.legacy,
+        libs.google.play.services.maps.lollipop,
+        libs.google.play.services.maps.marshmallow,
+        libs.google.play.services.maps.latest
+      )
+      flavorImplementation(
+        libs.google.play.services.location.legacy,
+        libs.google.play.services.location.lollipop,
+        libs.google.play.services.location.latest
+      )
+      flavorImplementation(
+        libs.google.play.services.safetynet.legacy,
+        libs.google.play.services.safetynet.latest
+      )
+      // ML Kit
+      flavorImplementation(
+        libs.google.play.services.mlkit.barcode.scanning.legacy,
+        libs.google.play.services.mlkit.barcode.scanning.latest
+      )
+      flavorImplementation(
+        libs.google.mlkit.language.id.legacy,
+        libs.google.mlkit.language.id.latest
+      )
+      // Firebase
+      flavorImplementation(
+        libs.google.firebase.messaging.legacy,
+        libs.google.firebase.messaging.lollipop,
+        libs.google.firebase.messaging.marshmallow,
+        libs.google.firebase.messaging.latest
+      ) {
+        exclude(group = "com.google.firebase", module = "firebase-core")
+        exclude(group = "com.google.firebase", module = "firebase-analytics")
+        exclude(group = "com.google.firebase", module = "firebase-measurement-connector")
+      }
+      // Play Integrity
+      flavorImplementation(
+        libs.google.play.integrity.legacy,
+        libs.google.play.integrity.lollipop,
+        libs.google.play.integrity.latest
+      )
+      // ReCaptcha
+      flavorImplementation(
+        libs.google.recaptcha.legacy,
+        libs.google.recaptcha.lollipop,
+        libs.google.recaptcha.marshmallow,
+        libs.google.recaptcha.latest
+      )
+      // Play In-App Updates
+      implementation(libs.google.play.app.update)
+      // Play Billing
+      sinceLollipopImplementation(
+        libs.google.play.billing.lollipop,
+        libs.google.play.billing.latest
+      )
+    }
+  } else {
+    // FOSS build: compile-only for Google Play Services (classes not included in APK)
+    dependencies {
+      flavorCompileOnly(
+        libs.google.play.services.base.legacy,
+        libs.google.play.services.base.lollipop,
+        libs.google.play.services.base.marshmallow,
+        libs.google.play.services.base.latest
+      )
+      flavorCompileOnly(
+        libs.google.play.services.basement.legacy,
+        libs.google.play.services.basement.lollipop,
+        libs.google.play.services.basement.marshmallow,
+        libs.google.play.services.basement.latest
+      )
+      flavorCompileOnly(
+        libs.google.play.services.maps.legacy,
+        libs.google.play.services.maps.lollipop,
+        libs.google.play.services.maps.marshmallow,
+        libs.google.play.services.maps.latest
+      )
+      flavorCompileOnly(
+        libs.google.play.services.location.legacy,
+        libs.google.play.services.location.lollipop,
+        libs.google.play.services.location.latest
+      )
+      flavorCompileOnly(
+        libs.google.play.services.safetynet.legacy,
+        libs.google.play.services.safetynet.latest
+      )
+      flavorCompileOnly(
+        libs.google.play.services.mlkit.barcode.scanning.legacy,
+        libs.google.play.services.mlkit.barcode.scanning.latest
+      )
+      flavorCompileOnly(
+        libs.google.mlkit.language.id.legacy,
+        libs.google.mlkit.language.id.latest
+      )
+      flavorCompileOnly(
+        libs.google.firebase.messaging.legacy,
+        libs.google.firebase.messaging.lollipop,
+        libs.google.firebase.messaging.marshmallow,
+        libs.google.firebase.messaging.latest
+      )
+      flavorCompileOnly(
+        libs.google.play.integrity.legacy,
+        libs.google.play.integrity.lollipop,
+        libs.google.play.integrity.latest
+      )
+      flavorCompileOnly(
+        libs.google.recaptcha.legacy,
+        libs.google.recaptcha.lollipop,
+        libs.google.recaptcha.marshmallow,
+        libs.google.recaptcha.latest
+      )
+      // Play In-App Updates
+      compileOnly(libs.google.play.app.update)
+      // Play Billing
+      sinceLollipopCompileOnly(
+        libs.google.play.billing.lollipop,
+        libs.google.play.billing.latest
+      )
+    }
   }
-  if (config.isHuaweiBuild) {
+  // Apply Huawei AGConnect plugin for non-FOSS Huawei builds
+  if (!config.isExperimentalBuild && !foss && config.isHuaweiBuild) {
     apply(plugin = libs.huawei.agconnect.get().group)
   }
 }

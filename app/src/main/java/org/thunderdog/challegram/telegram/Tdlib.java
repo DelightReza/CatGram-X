@@ -814,15 +814,15 @@ public class Tdlib implements TdlibProvider, Settings.SettingsChangeListener, Da
     decrementReferenceCount(REFERENCE_TYPE_FILE, JOB_ID_FILE);
   }
 
-  void incrementNotificationReferenceCount () {
+  public void incrementNotificationReferenceCount () {
     incrementReferenceCount(REFERENCE_TYPE_NOTIFICATION, JOB_ID_NOTIFICATION);
   }
 
-  void decrementNotificationReferenceCount () {
+  public void decrementNotificationReferenceCount () {
     decrementReferenceCount(REFERENCE_TYPE_NOTIFICATION, JOB_ID_NOTIFICATION);
   }
 
-  void incrementJobReferenceCount (String id) {
+  public void incrementJobReferenceCount (String id) {
     incrementReferenceCount(REFERENCE_TYPE_JOB, id);
   }
 
@@ -6263,28 +6263,33 @@ public class Tdlib implements TdlibProvider, Settings.SettingsChangeListener, Da
           break;
         }
         case TdlibManager.TokenState.OK: {
-          String tokenOrEndpoint;
-          switch (ObjectUtils.requireNonNull(deviceToken).getConstructor()) {
-            case TdApi.DeviceTokenFirebaseCloudMessaging.CONSTRUCTOR:
-              tokenOrEndpoint = ((TdApi.DeviceTokenFirebaseCloudMessaging) deviceToken).token;
-              break;
-            case TdApi.DeviceTokenHuaweiPush.CONSTRUCTOR: {
-              tokenOrEndpoint = ((TdApi.DeviceTokenHuaweiPush) deviceToken).token;
-              final String huaweiTokenPrefix = "huawei://";
-              if (!tokenOrEndpoint.startsWith(huaweiTokenPrefix)) {
-                tokenOrEndpoint = huaweiTokenPrefix + tokenOrEndpoint;
+          if (deviceToken != null) {
+            String tokenOrEndpoint;
+            switch (ObjectUtils.requireNonNull(deviceToken).getConstructor()) {
+              case TdApi.DeviceTokenFirebaseCloudMessaging.CONSTRUCTOR:
+                tokenOrEndpoint = ((TdApi.DeviceTokenFirebaseCloudMessaging) deviceToken).token;
+                break;
+              case TdApi.DeviceTokenHuaweiPush.CONSTRUCTOR: {
+                tokenOrEndpoint = ((TdApi.DeviceTokenHuaweiPush) deviceToken).token;
+                final String huaweiTokenPrefix = "huawei://";
+                if (!tokenOrEndpoint.startsWith(huaweiTokenPrefix)) {
+                  tokenOrEndpoint = huaweiTokenPrefix + tokenOrEndpoint;
+                }
+                break;
               }
-              break;
+              case TdApi.DeviceTokenSimplePush.CONSTRUCTOR:
+                tokenOrEndpoint = ((TdApi.DeviceTokenSimplePush) deviceToken).endpoint;
+                break;
+              default: {
+                Td.assertDeviceToken_de4a4f61();
+                throw Td.unsupported(deviceToken);
+              }
             }
-            case TdApi.DeviceTokenSimplePush.CONSTRUCTOR:
-              tokenOrEndpoint = ((TdApi.DeviceTokenSimplePush) deviceToken).endpoint;
-              break;
-            default: {
-              Td.assertDeviceToken_de4a4f61();
-              throw Td.unsupported(deviceToken);
-            }
+            params.put("device_token", tokenOrEndpoint);
+          } else {
+            // FOSS build with native push: no device token needed for background push
+            params.put("device_token", "NATIVE_PUSH");
           }
-          params.put("device_token", tokenOrEndpoint);
           break;
         }
         case TdlibManager.TokenState.NONE:

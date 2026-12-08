@@ -4,7 +4,7 @@ import android.content.Context
 import org.drinkless.tdlib.TdApi.DeviceToken
 
 interface TokenRetrieverListener {
-  fun onTokenRetrievalSuccess(token: DeviceToken)
+  fun onTokenRetrievalSuccess(token: DeviceToken?)
   fun onTokenRetrievalError(errorKey: String, e: Throwable?)
 }
 
