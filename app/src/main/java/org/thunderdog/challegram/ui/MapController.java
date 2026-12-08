@@ -277,10 +277,9 @@ public abstract class MapController<V extends View, T> extends ViewController<Ma
 
     mapType = Settings.instance().getMapType();
     mapView = createMapView(context, bottomMargin);
-    if (mapView == null) {
-      throw new IllegalStateException();
+    if (mapView != null) {
+      contentView.addView(mapView);
     }
-    contentView.addView(mapView);
 
     directionButton = new CircleButton(context);
     directionButton.setBottomText(Lang.uppercase(Lang.getString(R.string.DirectionGo)));
@@ -538,6 +537,9 @@ public abstract class MapController<V extends View, T> extends ViewController<Ma
   }
 
   private void checkMapPosition () {
+    if (mapView == null) {
+      return;
+    }
     int mapWidth = mapView.getMeasuredWidth();
     int mapHeight = mapView.getMeasuredHeight() - HeaderView.getTopOffset();
     float translationY = 0f;
@@ -564,7 +566,9 @@ public abstract class MapController<V extends View, T> extends ViewController<Ma
   private void setMapTranslationY (float y) {
     if (mapTranslationY != y) {
       mapTranslationY = y;
-      mapView.setTranslationY(y / 2);
+      if (mapView != null) {
+        mapView.setTranslationY(y / 2);
+      }
       if (directionButton != null) {
         directionButton.setTranslationY(y);
       }
@@ -717,8 +721,10 @@ public abstract class MapController<V extends View, T> extends ViewController<Ma
       needInitialization = true;
       return;
     }
-    initializeMap(mapView, false);
-    checkIsSharing(false);
+    if (mapView != null) {
+      initializeMap(mapView, false);
+      checkIsSharing(false);
+    }
   }
 
   private LocationHelper locationHelper;
@@ -1044,6 +1050,9 @@ public abstract class MapController<V extends View, T> extends ViewController<Ma
   }
 
   private void updateCameraAutomatically () {
+    if (mapView == null) {
+      return;
+    }
     switch (focusMode) {
       case FOCUS_MODE_DEFAULT:
         onPositionRequested(mapView, null, hasFocused, false, false);// !hasChangedFocus
@@ -1188,6 +1197,9 @@ public abstract class MapController<V extends View, T> extends ViewController<Ma
   @Override
   public void onThemeChanged (ThemeDelegate oldTheme, ThemeDelegate newTheme) {
     super.onThemeChanged(oldTheme, newTheme);
+    if (mapView == null) {
+      return;
+    }
     if (mapType == Settings.MAP_TYPE_UNSET) {
       boolean needDark;
       if (oldTheme.isDark() != (needDark = newTheme.isDark())) {
@@ -1271,7 +1283,9 @@ public abstract class MapController<V extends View, T> extends ViewController<Ma
         setFocusMode(FOCUS_MODE_TARGET, pointsOfInterest.get(0));
       }
     } else if (viewId == R.id.btn_direction) {
-      if (!onBuildDirectionTo(mapView, args.latitude, args.longitude)) {
+      if (mapView != null && onBuildDirectionTo(mapView, args.latitude, args.longitude)) {
+        // handled by map
+      } else {
         Intents.openDirections(args.latitude, args.longitude, args.title, args.address);
       }
     } else if (viewId == R.id.btn_gps) {

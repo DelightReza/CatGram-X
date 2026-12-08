@@ -180,6 +180,7 @@
   <item type="id" name="controller_call" />
   <item type="id" name="controller_people" />
   <item type="id" name="controller_settings" />
+  <item type="id" name="controller_catgramx" />
   <item type="id" name="controller_archiveSettings" />
   <item type="id" name="controller_storageSettings" />
   <item type="id" name="controller_messages" />
@@ -1286,6 +1287,11 @@
   <item type="id" name="btn_invite" />
   <item type="id" name="btn_inviteBack" />
   <item type="id" name="btn_help" />
+  <item type="id" name="btn_catgramx_menu" />
+  <item type="id" name="btn_catgramx_about" />
+  <item type="id" name="btn_catgramx_github" />
+  <item type="id" name="btn_catgramx_features" />
+  <item type="id" name="controller_catgramx_notifications" />
 
   <item type="id" name="btn_neverAllow" />
   <item type="id" name="btn_alwaysAllow" />

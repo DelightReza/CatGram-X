@@ -1009,12 +1009,14 @@ public class Log {
     return toString(t, true);
   }
   public static String toString (Throwable t, boolean includePreview) {
+    if (t == null) return "NULL";
     StringBuilder b = new StringBuilder();
     toStringBuilder(t, 10, includePreview, b);
     return b.toString();
   }
 
   public static String toPreviewString (Throwable t) {
+    if (t == null) return "NULL";
     StringBuilder b = new StringBuilder();
     messagesToStringBuilder(t, b);
     return b.toString();
@@ -1025,6 +1027,7 @@ public class Log {
   }
 
   private static int messagesToStringBuilder (Throwable t, StringBuilder b) {
+    if (t == null) return 0;
     Throwable current = t;
     int addedCount = 0;
     do {
@@ -1042,6 +1045,10 @@ public class Log {
   }
 
   private static void toStringBuilder (Throwable t, int limitCauseNum, boolean includePreview, StringBuilder b, int causeNo) {
+    if (t == null) {
+      b.append("NULL");
+      return;
+    }
     if (causeNo != 0) {
       b.append('\n');
     } else if (includePreview) {
@@ -1073,6 +1080,7 @@ public class Log {
   }
 
   public static String getStackTrace (Throwable t) {
+    if (t == null) return "NULL";
     try (StringWriter sw = new StringWriter(); PrintWriter pw = new PrintWriter(sw)) {
       t.printStackTrace(pw);
       return sw.toString();
@@ -1086,6 +1094,7 @@ public class Log {
   }
 
   private static int blobSize (@NonNull Throwable t, boolean isRoot) {
+    if (t == null) return 0;
     int count = Blob.sizeOf(t.getClass().getName(), true) +
            1 + (Blob.sizeOf(t.getMessage(), false)) +
            1 + (Blob.sizeOf(StringUtils.equalsOrBothEmpty(t.getMessage(), t.getLocalizedMessage()) ? null : t.getLocalizedMessage(), false)) +
@@ -1123,6 +1132,7 @@ public class Log {
   private static final int BLOB_CAUSE_LIMIT = 5;
 
   private static void toBlob (@NonNull Throwable t, @NonNull Blob blob, boolean isRoot) {
+    if (t == null) return;
     blob.writeString(t.getClass().getName());
 
     String message = t.getMessage();

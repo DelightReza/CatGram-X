@@ -20,3 +20,6 @@ obj
 /tests
 
 libc++_shared.so
+
+# Source assets (not needed in repo)
+logo/catgram-x.jpg

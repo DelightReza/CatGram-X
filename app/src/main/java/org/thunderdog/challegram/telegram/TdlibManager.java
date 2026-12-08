@@ -1895,7 +1895,9 @@ public class TdlibManager implements Iterable<TdlibAccount>, UI.StateListener {
       }
       return;
     }
-    if (!BuildConfig.FIREBASE_MESSAGING_ENABLED) {
+    // For FOSS builds, Firebase is not available but we can use native push
+    // For non-FOSS builds without Firebase messaging enabled, this is an experimental build error
+    if (!BuildConfig.FIREBASE_MESSAGING_ENABLED && !BuildConfig.FOSS_BUILD) {
       setTokenState(TokenState.ERROR, EXPERIMENTAL_BUILD_ERROR, null);
       if (after != null) {
         after.runWithBool(false);
@@ -1906,8 +1908,14 @@ public class TdlibManager implements Iterable<TdlibAccount>, UI.StateListener {
     TdlibNotificationUtils.getDeviceToken(AppContext.get(), retryCount, new TokenRetrieverListener() {
 
       @Override
-      public void onTokenRetrievalSuccess (TdApi.@NotNull DeviceToken token) {
-        setDeviceToken(token);
+      public void onTokenRetrievalSuccess (TdApi.DeviceToken token) {
+        if (token != null) {
+          setDeviceToken(token);
+        } else {
+          // NATIVE_PUSH_PENDING: native push service handles push while app is running
+          // No device token needed for background push in FOSS builds
+          setTokenState(TokenState.OK);
+        }
         if (after != null) {
           after.runWithBool(true);
         }

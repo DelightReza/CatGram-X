@@ -643,7 +643,7 @@ public class TdlibNotificationUtils {
     if (retryCount > 0) {
       getDeviceTokenImpl(context, retryCount, new TokenRetrieverListener() {
         @Override
-        public void onTokenRetrievalSuccess (@NonNull TdApi.DeviceToken token) {
+        public void onTokenRetrievalSuccess (TdApi.DeviceToken token) {
           listener.onTokenRetrievalSuccess(token);
         }
 
@@ -664,7 +664,24 @@ public class TdlibNotificationUtils {
     if (DeviceTokenRetrieverInstance.initialize()) {
       DeviceTokenRetriever deviceTokenRetriever = DeviceTokenRetrieverInstance.get();
       TDLib.Tag.notifications("Retrieving device token via %s... retryCount: %d", deviceTokenRetriever.name, retryCount);
-      deviceTokenRetriever.retrieveDeviceToken(context, listener);
+      deviceTokenRetriever.retrieveDeviceToken(context, new TokenRetrieverListener() {
+        @Override
+        public void onTokenRetrievalSuccess (TdApi.DeviceToken token) {
+          listener.onTokenRetrievalSuccess(token);
+        }
+
+        @Override
+        public void onTokenRetrievalError (@NonNull String errorKey, @Nullable Throwable e) {
+          // For FOSS builds, NATIVE_PUSH_PENDING means the NativePushService will handle push notifications
+          // while the app is running. No device token is needed for background push in this case.
+          if ("NATIVE_PUSH_PENDING".equals(errorKey)) {
+            TDLib.Tag.notifications("Native push service will handle push notifications");
+            listener.onTokenRetrievalSuccess(null);
+          } else {
+            listener.onTokenRetrievalError(errorKey, e);
+          }
+        }
+      });
     } else {
       TDLib.Tag.notifications("Token fetch failed because TokenRetriever was not initialized, retryCount: %d", retryCount);
       listener.onTokenRetrievalError("INITIALIZATION_ERROR", new NotificationInitializationFailedError());
