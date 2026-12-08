@@ -740,15 +740,26 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
       if (Device.MANUFACTURER == Device.XIAOMI && hasIcon) {
         try {
           Field field = notification.getClass().getDeclaredField("extraNotification");
+          field.setAccessible(true);
           Object extraNotification = field.get(notification);
-          Class<?> c = extraNotification.getClass();
-          if (hasIcon) {
+          if (extraNotification != null) {
+            Class<?> c = extraNotification.getClass();
             Method setCustomizedIcon = c.getDeclaredMethod("setCustomizedIcon", boolean.class);
             setCustomizedIcon.setAccessible(true);
             setCustomizedIcon.invoke(extraNotification, true);
           }
+        } catch (NoSuchFieldException e) {
+          // Field not available on this device/version, ignore silently (expected on non-Xiaomi or newer Android)
+          Log.d("Xiaomi extraNotification field not available");
+        } catch (NoSuchMethodException e) {
+          // Method not available on this device/version, ignore silently
+          Log.d("Xiaomi setCustomizedIcon method not available");
+        } catch (IllegalAccessException | java.lang.reflect.InvocationTargetException e) {
+          // Access issues, ignore silently
+          Log.d("Xiaomi extraNotification access issue: " + e.getClass().getSimpleName());
         } catch (Throwable t) {
-          Log.i(t);
+          // Unexpected error, log at warning level
+          Log.w("Xiaomi extraNotification unexpected error", t);
         }
       }
 
