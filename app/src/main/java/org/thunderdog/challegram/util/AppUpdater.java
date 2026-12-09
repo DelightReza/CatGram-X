@@ -55,7 +55,7 @@ import tgx.td.Td;
  * Google Play Core update flow is not available in FOSS builds.
  * Google build uses the implementation in google source set with Google Play support.
  */
-public class AppUpdater implements FileUpdateListener, ConnectionListener {
+public class AppUpdater implements FileUpdateListener, ConnectionListener, AuthorizationListener {
   public interface Listener {
     void onAppUpdateStateChanged (@State int state, @State int oldState, boolean isApk);
     default void onAppUpdateDownloadProgress (long bytesDownloaded, long totalBytesToDownload) { }
