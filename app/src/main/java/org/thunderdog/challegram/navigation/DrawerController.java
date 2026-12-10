@@ -53,6 +53,8 @@ import org.thunderdog.challegram.telegram.SessionListener;
 import org.thunderdog.challegram.telegram.Tdlib;
 import org.thunderdog.challegram.telegram.TdlibAccount;
 import org.thunderdog.challegram.telegram.TdlibBadgeCounter;
+import com.catgram.x.meowx.MeowXPrivacyVaultManager;
+import org.thunderdog.challegram.BaseActivity;
 import org.thunderdog.challegram.telegram.TdlibManager;
 import org.thunderdog.challegram.telegram.TdlibOptionListener;
 import org.thunderdog.challegram.telegram.TdlibSettingsManager;
@@ -279,6 +281,32 @@ public class DrawerController extends ViewController<Void> implements
     addThemeInvalidateListener(headerView);
     headerView.setLayoutParams(FrameLayoutFix.newParams(currentWidth - shadowWidth, Screen.dp(148f) + HeaderView.getTopOffset(), Gravity.TOP));
     contentView.addView(headerView);
+
+    // Long-click on header avatar to reveal hidden accounts
+    headerView.setOnLongClickListener(v -> {
+        MeowXPrivacyVaultManager vault = MeowXPrivacyVaultManager.getInstance();
+        if (vault.getHiddenAccountsCount() > 0) {
+            vault.authenticateForHiddenAccounts((BaseActivity) context, new MeowXPrivacyVaultManager.AuthCallback() {
+                @Override
+                public void onSuccess(boolean strong) {
+                    vault.setHiddenAccountsRevealed(true);
+                    // Refresh drawer to show hidden accounts
+                    if (showingAccounts) {
+                        adapter.notifyDataSetChanged();
+                    }
+                }
+
+                @Override
+                public void onError(CharSequence message, boolean fatal) {
+                }
+
+                @Override
+                public void onCancelled() {
+                }
+            });
+        }
+        return true;
+    });
 
     FrameLayoutFix.LayoutParams params = FrameLayoutFix.newParams(currentWidth - shadowWidth, ViewGroup.LayoutParams.MATCH_PARENT);
     params.setMargins(0, Screen.dp(148f) + HeaderView.getTopOffset(), 0, 0);
@@ -777,8 +805,11 @@ public class DrawerController extends ViewController<Void> implements
 
   private void fillAccountItems (List<ListItem> items) {
     ArrayList<TdlibAccount> accounts = TdlibManager.instance().getActiveAccounts();
+    MeowXPrivacyVaultManager vault = MeowXPrivacyVaultManager.getInstance();
     for (TdlibAccount account : accounts) {
-      items.add(new ListItem(ListItem.TYPE_DRAWER_ITEM_WITH_AVATAR, R.id.account).setLongId(account.id).setData(account));
+      if (!vault.isAccountHidden(account.id) || vault.isHiddenAccountsRevealed()) {
+        items.add(new ListItem(ListItem.TYPE_DRAWER_ITEM_WITH_AVATAR, R.id.account).setLongId(account.id).setData(account));
+      }
     }
     items.add(new ListItem(ListItem.TYPE_DRAWER_ITEM, R.id.btn_addAccount, R.drawable.baseline_add_24, R.string.AddAccount));
     items.add(new ListItem(ListItem.TYPE_SEPARATOR_FULL));

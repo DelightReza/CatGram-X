@@ -54,13 +54,22 @@ import me.vkryl.android.widget.FrameLayoutFix;
 import me.vkryl.core.ColorUtils;
 import me.vkryl.core.lambda.Destroyable;
 
-public class OverlayButtonWrap extends FrameLayoutFix implements View.OnClickListener, FactorAnimator.Target, Destroyable {
+public class OverlayButtonWrap extends FrameLayoutFix implements View.OnClickListener, View.OnLongClickListener, FactorAnimator.Target, Destroyable {
   private static final float START_SCALE = .6f;
 
   private Callback callback;
+  private OnMainButtonLongClickListener longClickListener;
   private CircleButton mainButton;
   // private int rowsCount;
   private final FactorAnimator animator;
+
+  public interface OnMainButtonLongClickListener {
+    void onMainButtonLongClick();
+  }
+
+  public void setOnMainButtonLongClickListener(OnMainButtonLongClickListener listener) {
+    this.longClickListener = listener;
+  }
 
   public OverlayButtonWrap (Context context) {
     super(context);
@@ -110,6 +119,7 @@ public class OverlayButtonWrap extends FrameLayoutFix implements View.OnClickLis
     button.setCrossColorId(overlayColorId, overlayIconColorId);
     button.setId(id);
     button.setOnClickListener(this);
+    button.setOnLongClickListener(this);
     button.setLayoutParams(params);
     parent.addThemeInvalidateListener(button);
 
@@ -506,6 +516,15 @@ public class OverlayButtonWrap extends FrameLayoutFix implements View.OnClickLis
     if (!hidden) {
       invokeCallback(v.getId(), v);
     }
+  }
+
+  @Override
+  public boolean onLongClick (View v) {
+    if (v.getId() == (mainButton != null ? mainButton.getId() : -1) && longClickListener != null) {
+      longClickListener.onMainButtonLongClick();
+      return true;
+    }
+    return false;
   }
 
   private void invokeCallback (int id, View v) {

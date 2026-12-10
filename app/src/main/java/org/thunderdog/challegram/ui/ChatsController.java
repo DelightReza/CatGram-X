@@ -93,6 +93,8 @@ import org.thunderdog.challegram.telegram.TdlibCounter;
 import org.thunderdog.challegram.telegram.TdlibMessageViewer;
 import org.thunderdog.challegram.telegram.TdlibSettingsManager;
 import org.thunderdog.challegram.telegram.TdlibThread;
+import com.catgram.x.meowx.MeowXPrivacyVaultManager;
+import org.thunderdog.challegram.BaseActivity;
 import org.thunderdog.challegram.telegram.TdlibUi;
 import org.thunderdog.challegram.theme.ColorId;
 import org.thunderdog.challegram.theme.Theme;
@@ -156,7 +158,10 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
   private ChatFilter filter;
 
   public TdApi.Chat filter (TdApi.Chat chat) {
-    return chat != null && (filter == null || filter.accept(chat)) && ChatPosition.findPosition(chat, chatList()) != null ? chat : null;
+    if (chat == null) return null;
+    if (filter != null && !filter.accept(chat)) return null;
+    if (!MeowXPrivacyVaultManager.getInstance().shouldShowChat(tdlib.id(), chat.id)) return null;
+    return ChatPosition.findPosition(chat, chatList()) != null ? chat : null;
   }
 
   public @Nullable ChatFilter getFilter () {
@@ -1159,6 +1164,26 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
     if (isBaseController()) {
       if (headerView != null) {
         headerView.updateLockButton(getMenuId());
+        headerView.setSearchButtonLongClickListener(() -> {
+            MeowXPrivacyVaultManager.getInstance().authenticateAndReveal(
+                context(),
+                new MeowXPrivacyVaultManager.AuthCallback() {
+                    @Override
+                    public void onSuccess(boolean strong) {
+                        refreshHiddenChats();
+                    }
+
+                    @Override
+                    public void onError(CharSequence message, boolean fatal) {
+                        // Error handled by vault manager
+                    }
+
+                    @Override
+                    public void onCancelled() {
+                        // Cancelled
+                    }
+                });
+        });
       }
     }
     updateNetworkStatus(tdlib.connectionState());
@@ -3179,5 +3204,14 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
       }
     }
     return false;
+  }
+
+  public void refreshHiddenChats() {
+    runOnUiThreadOptional(() -> {
+        if (adapter != null) {
+            adapter.checkChatListMode();
+            adapter.notifyDataSetChanged();
+        }
+    });
   }
 }

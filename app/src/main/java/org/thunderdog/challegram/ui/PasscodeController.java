@@ -90,6 +90,8 @@ import me.vkryl.core.BitwiseUtils;
 import me.vkryl.core.ColorUtils;
 import me.vkryl.core.StringUtils;
 
+import java.util.function.Consumer;
+
 public class PasscodeController extends ViewController<PasscodeController.Args> implements Menu, TextView.OnEditorActionListener, PasscodeView.Callback, PinInputLayout.Callback, ToggleDelegate, Unlockable, GestureOverlayView.OnGesturePerformedListener, GesturePassword.Callback, BiometricAuthentication.Callback, BaseActivity.SimpleStateListener, Settings.PasscodeTickListener {
   public static class Args {
     public final TdApi.Chat chat;
@@ -172,9 +174,14 @@ public class PasscodeController extends ViewController<PasscodeController.Args> 
   }
 
   private @Nullable Runnable onUnlocked;
+  private @Nullable Consumer<String> onSetupComplete;
 
   public void setOnUnlocked (Runnable onUnlocked) {
     this.onUnlocked = onUnlocked;
+  }
+
+  public void setOnSetupComplete (Consumer<String> onSetupComplete) {
+    this.onSetupComplete = onSetupComplete;
   }
 
   private void onSetupUnlocked () {
@@ -187,6 +194,12 @@ public class PasscodeController extends ViewController<PasscodeController.Args> 
       onUnlocked.run();
       navigateBack();
     }));
+  }
+
+  private void onSetupCompleted (String passcode) {
+    if (onSetupComplete != null) {
+      runOnUiThreadOptional(() -> onSetupComplete.accept(passcode));
+    }
   }
 
   private boolean inBiometricsSetup;
@@ -1557,6 +1570,9 @@ public class PasscodeController extends ViewController<PasscodeController.Args> 
     } else {
       Passcode.instance().setPassword(password);
     }
+    if (controllerMode == MODE_SETUP) {
+      onSetupCompleted(password);
+    }
   }
 
   private boolean unlockByPattern (String pattern) {
@@ -1575,6 +1591,9 @@ public class PasscodeController extends ViewController<PasscodeController.Args> 
     } else {
       Passcode.instance().setPattern(pattern);
     }
+    if (controllerMode == MODE_SETUP) {
+      onSetupCompleted(pattern);
+    }
   }
 
   private boolean unlockByPincode (String pincode) {
@@ -1592,6 +1611,9 @@ public class PasscodeController extends ViewController<PasscodeController.Args> 
       tdlib.setPasscode(specificChat, chatPasscode);
     } else {
       Passcode.instance().setPincode(pincode);
+    }
+    if (controllerMode == MODE_SETUP) {
+      onSetupCompleted(pincode);
     }
   }
 
@@ -1625,6 +1647,9 @@ public class PasscodeController extends ViewController<PasscodeController.Args> 
       tdlib.setPasscode(specificChat, chatPasscode);
     } else {
       Passcode.instance().setGesture();
+    }
+    if (controllerMode == MODE_SETUP) {
+      onSetupCompleted(""); // Gesture has no string passcode
     }
   }
 

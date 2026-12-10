@@ -63,6 +63,7 @@ import androidx.core.widget.TextViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.drinkless.tdlib.TdApi;
+import com.catgram.x.meowx.MeowXPrivacyVaultManager;
 import org.thunderdog.challegram.BaseActivity;
 import org.thunderdog.challegram.BuildConfig;
 import org.thunderdog.challegram.Log;
@@ -262,6 +263,27 @@ public class MainController extends ViewPagerController<Void> implements Menu, M
         R.string.NewChat
       }, false);
     composeWrap.setCallback(this);
+    composeWrap.setOnMainButtonLongClickListener(() -> {
+        MeowXPrivacyVaultManager.getInstance().authenticateAndReveal(
+            context(),
+            new MeowXPrivacyVaultManager.AuthCallback() {
+                @Override
+                public void onSuccess(boolean strong) {
+                    ChatsController chatsController = findMainChatsController();
+                    if (chatsController != null) {
+                        chatsController.refreshHiddenChats();
+                    }
+                }
+
+                @Override
+                public void onError(CharSequence message, boolean fatal) {
+                }
+
+                @Override
+                public void onCancelled() {
+                }
+            });
+    });
     contentView.addView(composeWrap);
 
     makeStartupChecks();

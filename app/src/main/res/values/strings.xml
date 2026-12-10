@@ -323,6 +323,8 @@
   <string name="UnsupportedMessage">Unsupported message</string>
   <string name="UnsupportedMessageType">Unsupported message</string>
   <string name="YouHaveNewMessage">You have a new message</string>
+  <string name="NotificationDisguisedNewMessage">New message</string>
+  <string name="NotificationDisguisedChatTitle">Hidden Chat</string>
   <string name="ChatContentVoice">Voice Message</string>
   <string name="ChatContentVoiceDuration">%1$s (%2$s)</string>
   <string name="ChatContentRoundVideo">Video Message</string>
@@ -3455,7 +3457,7 @@
   <string name="ThemeExportDone">Export</string>
   <string name="ThemeExportInfo">If you specify the author\'s username, it will be displayed to users before they install the theme.</string>
   <!--
-  <string name="ThemeExportInfo">%1$s theme\n\nIncluding default values is useful for later access in text editor, but will increase theme file size.</string>
+  <string name="ThemeExportInfoAlt">%1$s theme\n\nIncluding default values is useful for later access in text editor, but will increase theme file size.</string>
   <string name="ThemeExportNeedDefault">Include default values</string>
   <string name="ThemeExportAddAuthor">Include author</string>
   -->
@@ -4534,6 +4536,7 @@
 
   <string name="SelectMore">Select…</string>
   <string name="SelectAll">Select All</string>
+  <string name="DeselectAll">Deselect All</string>
   <string name="SelectUnread">Select Unread</string>
   <string name="SelectMuted">Select Muted</string>
 
@@ -6124,5 +6127,72 @@
   <string name="ReminderAddPasskeyHide">Hide Suggestion</string>
   <string name="error_PASSKEY_ORIGIN_MISMATCH">This build of Telegram X can\'t use passkeys.</string>
   <string name="error_PASSKEY_CREDENTIAL_NOT_FOUND">This passkey was deleted from your account.</string>
+
+  <!-- CATGRAM X PRIVACY & SECURITY STRINGS -->
+  <string name="CatGramXPrivacyAndSecurity">Privacy and Security</string>
+  <string name="CatGramXVaultSecurity">Vault Security</string>
+  <string name="CatGramXVaultPasscode">Vault Passcode</string>
+  <string name="CatGramXUnlockWithBiometrics">Unlock with Biometrics</string>
+  <string name="CatGramXRevealTrigger">Reveal Trigger</string>
+  <string name="CatGramXTriggerSearch">Long-press Search Icon</string>
+  <string name="CatGramXTriggerCompose">Long-press Compose Button</string>
+  <string name="CatGramXTriggerBoth">Both</string>
+  <string name="CatGramXTriggerModeInfo">Choose how to reveal hidden chats. Long-press the search icon or compose button to authenticate and show hidden chats.</string>
+  <string name="CatGramXAutoHide">Auto-Hide</string>
+  <string name="CatGramXAutoHideOnBackground">Auto-hide on Background/Close</string>
+  <string name="CatGramXAutoHideInfo">Automatically hide chats when the app goes to background or is closed.</string>
+  <string name="CatGramXHiddenChats">Hidden Chats</string>
+  <string name="CatGramXHiddenChatsCount">%1$s hidden</string>
+  <string name="CatGramXHiddenChatsEmpty">No hidden chats</string>
+  <string name="CatGramXNotificationMode">Notification Mode</string>
+  <string name="CatGramXNotificationMute">Mute Completely</string>
+  <string name="CatGramXNotificationDisguised">Disguised Alert (\'New message\')</string>
+  <string name="CatGramXNotificationModeInfo">Choose how notifications from hidden chats appear when chats are hidden.</string>
+  <string name="CatGramXSectionLocks">Section &amp; Folder Locks</string>
+  <string name="CatGramXLockArchivedChats">Lock Archived Chats</string>
+  <string name="CatGramXLockSecretChats">Lock Secret Chats</string>
+  <string name="CatGramXLockSettings">Lock Settings</string>
+  <string name="CatGramXHiddenAccounts">Hidden Accounts (Double Bottom)</string>
+  <string name="CatGramXHiddenAccountsCount">%1$s hidden</string>
+  <string name="CatGramXHiddenAccountsEmpty">No hidden accounts</string>
+  <string name="CatGramXDecoyPasscode">Decoy Passcode</string>
+  <string name="CatGramXVaultPasscodeType">Choose Vault Passcode Type</string>
+  <string name="CatGramXDecoyPasscodeType">Choose Decoy Passcode Type</string>
+  <string name="CatGramXDecoyEnabled">Enabled</string>
+  <string name="CatGramXDecoyDisabled">Disabled</string>
+  <string name="CatGramXDecoyPasscodeInfo">Set a secondary passcode that unlocks a different set of hidden accounts (double bottom).</string>
+  <string name="CatGramXDecoyPasscodeOptions">Decoy Passcode</string>
+  <string name="CatGramXChangeDecoyPasscode">Change Decoy Passcode</string>
+  <string name="CatGramXDisableDecoyPasscode">Disable Decoy Passcode</string>
+  <string name="CatGramXArchiveStealth">Archive Stealth</string>
+  <string name="CatGramXHideArchivedChatsFolder">Hide Archived Chats Folder</string>
+  <string name="CatGramXArchiveStealthInfo">Hide the Archived Chats folder from the chat list entirely. Access via long-press on back button or search.</string>
+  <string name="CatGramXBackupRestore">Backup &amp; Restore</string>
+  <string name="CatGramXExportSettings">Export Settings</string>
+  <string name="CatGramXImportSettings">Import Settings</string>
+  <string name="CatGramXSettingsImported">Settings imported successfully</string>
+  <string name="CatGramXRequirePasscodeFirst">Please set a vault passcode first</string>
+  <string name="CatGramXBiometricsNotAvailable">Biometrics not available on this device</string>
+  <string name="CatGramXHiddenChatRevealed">Hidden chats revealed</string>
+  <string name="CatGramXHiddenChatHidden">Hidden chats hidden</string>
+  <string name="CatGramXChatHidden">Chat hidden</string>
+  <string name="CatGramXChatLocked">Chat locked</string>
+  <string name="CatGramXEnterVaultPasscode">Enter vault passcode</string>
+  <string name="CatGramXWrongVaultPasscode">Wrong vault passcode</string>
+  <string name="CatGramXHiddenChatsInfo">Long-press a chat to select multiple. Hidden chats are invisible in the main list until revealed.</string>
+  <string name="CatGramXHiddenAccountsInfo">Select accounts to hide from the drawer. Hidden accounts can be revealed by long-pressing your avatar in the drawer header.</string>
+  <string name="CatGramXChatsUnhidden">Chats unhidden</string>
+  <string name="CatGramXChatsLocked">Chats locked</string>
+  <string name="CatGramXAccountsHidden">Accounts hidden</string>
+  <string name="CatGramXAccountsUnhidden">Accounts unhidden</string>
+  <string name="CatGramXUnhideSelected">Unhide Selected</string>
+  <string name="CatGramXLockSelected">Lock Selected</string>
+  <string name="CatGramXHideSelected">Hide Selected</string>
+  <string name="CatGramXHideChat">Hide Chat</string>
+  <string name="CatGramXUnhideChat">Unhide Chat</string>
+  <string name="CatGramXLockChat">Lock Chat</string>
+  <string name="CatGramXUnlockChat">Unlock Chat</string>
+  <string name="CatGramXChatUnhidden">Chat unhidden</string>
+  <string name="CatGramXChatUnlocked">Chat unlocked</string>
 
 </resources>

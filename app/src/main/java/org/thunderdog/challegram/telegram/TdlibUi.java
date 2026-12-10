@@ -46,6 +46,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.drinkless.tdlib.Client;
 import org.drinkless.tdlib.TdApi;
+import com.catgram.x.meowx.MeowXPrivacyVaultManager;
 import org.thunderdog.challegram.BaseActivity;
 import org.thunderdog.challegram.BuildConfig;
 import org.thunderdog.challegram.Log;
@@ -2148,6 +2149,33 @@ public class TdlibUi extends Handler {
       return;
     }
 
+    // Check if chat is locked and requires authentication (vault lock)
+    long accountId = context.tdlib().id();
+    MeowXPrivacyVaultManager vault = MeowXPrivacyVaultManager.getInstance();
+    if (vault.isChatLocked(accountId, chat.id) && !vault.isHiddenChatsRevealed()) {
+      // Require authentication before opening
+      vault.authenticateAndReveal((BaseActivity) context, new MeowXPrivacyVaultManager.AuthCallback() {
+        @Override
+        public void onSuccess(boolean strong) {
+          // Proceed with opening chat after auth
+          openChat(context, chatFinal, params);
+        }
+
+        @Override
+        public void onError(CharSequence message, boolean fatal) {
+          // Auth failed or cancelled
+          if (params != null) params.onDone();
+        }
+
+        @Override
+        public void onCancelled() {
+          // Auth cancelled
+          if (params != null) params.onDone();
+        }
+      });
+      return;
+    }
+
     NavigationController navigation = context.context().navigation();
 
     if ((params == null || (params.options & CHAT_OPTION_PASSCODE_UNLOCKED) == 0) && tdlib.hasPasscode(chat)) {
@@ -2455,6 +2483,30 @@ public class TdlibUi extends Handler {
   }
 
   public void openChat (final TdlibDelegate context, final long chatId, final @Nullable ChatOpenParameters params) {
+    // Check if chat is locked and requires authentication
+    long accountId = context.tdlib().id();
+    MeowXPrivacyVaultManager vault = MeowXPrivacyVaultManager.getInstance();
+    if (vault.isChatLocked(accountId, chatId) && !vault.isHiddenChatsRevealed()) {
+      // Require authentication before opening
+      vault.authenticateAndReveal((BaseActivity) context, new MeowXPrivacyVaultManager.AuthCallback() {
+        @Override
+        public void onSuccess(boolean strong) {
+          // Proceed with opening chat after auth
+          openChat(context, chatId, new TdApi.GetChat(chatId), params);
+        }
+
+        @Override
+        public void onError(CharSequence message, boolean fatal) {
+          // Auth failed or cancelled
+        }
+
+        @Override
+        public void onCancelled() {
+          // Auth cancelled
+        }
+      });
+      return;
+    }
     openChat(context, chatId, new TdApi.GetChat(chatId), params);
   }
 
@@ -5609,6 +5661,36 @@ public class TdlibUi extends Handler {
       icons.append(R.drawable.templarian_baseline_broom_24);
     }
 
+    // Hide/Lock chat options
+    MeowXPrivacyVaultManager vault = MeowXPrivacyVaultManager.getInstance();
+    long accountId = context.tdlib().id();
+    boolean isHidden = vault.isChatHidden(accountId, chatId);
+    boolean isLocked = vault.isChatLocked(accountId, chatId);
+
+    if (!isHidden) {
+      ids.append(R.id.btn_hideChat);
+      strings.append(R.string.CatGramXHideChat);
+      colors.append(ViewController.OptionColor.NORMAL);
+      icons.append(R.drawable.baseline_eye_off_24);
+    } else {
+      ids.append(R.id.btn_unhideChat);
+      strings.append(R.string.CatGramXUnhideChat);
+      colors.append(ViewController.OptionColor.NORMAL);
+      icons.append(R.drawable.baseline_visibility_24);
+    }
+
+    if (!isLocked) {
+      ids.append(R.id.btn_lockChat);
+      strings.append(R.string.CatGramXLockChat);
+      colors.append(ViewController.OptionColor.NORMAL);
+      icons.append(R.drawable.baseline_lock_24);
+    } else {
+      ids.append(R.id.btn_unlockChat);
+      strings.append(R.string.CatGramXUnlockChat);
+      colors.append(ViewController.OptionColor.NORMAL);
+      icons.append(R.drawable.baseline_visibility_24);
+    }
+
     colors.append(ViewController.OptionColor.RED);
     icons.append(R.drawable.baseline_delete_24);
     switch (chat.type.getConstructor()) {
@@ -6045,6 +6127,26 @@ public class TdlibUi extends Handler {
         int chatFolderId = ((TdApi.ChatListFolder) chatList).chatFolderId;
         removeChatFromChatFolder(chatFolderId, chatId);
       }
+      return true;
+    } else if (actionId == R.id.btn_hideChat) {
+      MeowXPrivacyVaultManager.getInstance().hideChat(context.tdlib().id(), chatId);
+      UI.showToast(R.string.CatGramXChatHidden, Toast.LENGTH_SHORT);
+      if (after != null) after.run();
+      return true;
+    } else if (actionId == R.id.btn_unhideChat) {
+      MeowXPrivacyVaultManager.getInstance().unhideChat(context.tdlib().id(), chatId);
+      UI.showToast(R.string.CatGramXChatUnhidden, Toast.LENGTH_SHORT);
+      if (after != null) after.run();
+      return true;
+    } else if (actionId == R.id.btn_lockChat) {
+      MeowXPrivacyVaultManager.getInstance().lockChat(context.tdlib().id(), chatId);
+      UI.showToast(R.string.CatGramXChatLocked, Toast.LENGTH_SHORT);
+      if (after != null) after.run();
+      return true;
+    } else if (actionId == R.id.btn_unlockChat) {
+      MeowXPrivacyVaultManager.getInstance().unlockChat(context.tdlib().id(), chatId);
+      UI.showToast(R.string.CatGramXChatUnlocked, Toast.LENGTH_SHORT);
+      if (after != null) after.run();
       return true;
     }
     return processLeaveButton(context, chatList, chatId, actionId, after);

@@ -24,6 +24,7 @@ import androidx.annotation.RequiresApi;
 import androidx.core.app.NotificationManagerCompat;
 
 import org.drinkless.tdlib.TdApi;
+import com.catgram.x.meowx.MeowXPrivacyVaultManager;
 import org.thunderdog.challegram.Log;
 import org.thunderdog.challegram.TDLib;
 import org.thunderdog.challegram.config.Config;
@@ -558,11 +559,37 @@ public class TdlibNotificationHelper implements Iterable<TdlibNotificationGroup>
   // Impl
 
   private void displayNotificationGroup (@NonNull TdlibNotificationGroup group, boolean needNotification, long notificationSettingsChatId) {
+    // Check notification stealth for hidden chats
+    long accountId = tdlib.id();
+    long chatId = group.getChatId();
+    MeowXPrivacyVaultManager vaultManager = MeowXPrivacyVaultManager.getInstance();
+
+    if (vaultManager.shouldSuppressNotification(accountId, chatId)) {
+      // Mute mode: cancel notification entirely
+      hideNotificationGroup(group);
+      return;
+    }
+
+    if (vaultManager.shouldDisguiseNotification(accountId, chatId)) {
+      // Disguised mode: show generic notification without sender/preview
+      // We'll handle this by creating a disguised notification in the style
+      Context context = AppContext.get();
+      int badgeCount = tdlib.getUnreadBadgeCount();
+      boolean allowPreview = allowNotificationPreview();
+      // Don't create settings for disguised notifications - we'll show generic content
+      TdlibNotificationSettings settings = null;
+      style.displayNotificationGroup(context, this, badgeCount, allowPreview, group, settings, true);
+      tdlib.context().setHavePendingNotifications(tdlib.id(), true);
+      retainIcons();
+      return;
+    }
+
+    // Normal notification display
     Context context = AppContext.get();
     int badgeCount = tdlib.getUnreadBadgeCount();
     boolean allowPreview = allowNotificationPreview();
     TdlibNotificationSettings settings = needNotification && !group.isHidden() ? new TdlibNotificationSettings(tdlib, notificationSettingsChatId, group) : null;
-    style.displayNotificationGroup(context, this, badgeCount, allowPreview, group, settings);
+    style.displayNotificationGroup(context, this, badgeCount, allowPreview, group, settings, false);
     tdlib.context().setHavePendingNotifications(tdlib.id(), true);
     retainIcons();
   }

@@ -78,7 +78,18 @@ import me.vkryl.core.util.ColorChanger;
 
 @SuppressWarnings("unused")
 public class HeaderView extends FrameLayoutFix implements View.OnClickListener, View.OnLongClickListener, Destroyable, Lang.Listener, RootFrameLayout.InsetsChangeListener, TGLegacyManager.EmojiLoadListener {
-  private static boolean BACK_BUTTON_ON_TOP = true;
+
+    public interface SearchButtonLongClickListener {
+        void onSearchButtonLongClick();
+    }
+
+    private SearchButtonLongClickListener searchButtonLongClickListener;
+
+    public void setSearchButtonLongClickListener(SearchButtonLongClickListener listener) {
+        this.searchButtonLongClickListener = listener;
+    }
+
+    private static boolean BACK_BUTTON_ON_TOP = true;
 
   private static final float TRANSLATION_FACTOR = .14f;
   private static final float TRANSLATION_VERTICAL_FACTOR = .28f;
@@ -713,6 +724,11 @@ public class HeaderView extends FrameLayoutFix implements View.OnClickListener, 
 
   @Override
   public boolean onLongClick (View v) {
+    int id = v.getId();
+    if (id == R.id.menu_btn_search && searchButtonLongClickListener != null) {
+      searchButtonLongClickListener.onSearchButtonLongClick();
+      return true;
+    }
     if (v.getTag() != null && v.getTag() instanceof String) {
       String text = (String) v.getTag();
       if (!StringUtils.isEmpty(text)) {

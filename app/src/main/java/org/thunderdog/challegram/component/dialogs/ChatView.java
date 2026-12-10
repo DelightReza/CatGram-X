@@ -38,6 +38,7 @@ import org.thunderdog.challegram.loader.Receiver;
 import org.thunderdog.challegram.navigation.ViewController;
 import org.thunderdog.challegram.receiver.RefreshRateLimiter;
 import org.thunderdog.challegram.support.RippleSupport;
+import com.catgram.x.meowx.MeowXPrivacyVaultManager;
 import org.thunderdog.challegram.telegram.Tdlib;
 import org.thunderdog.challegram.telegram.TdlibMessageViewer;
 import org.thunderdog.challegram.telegram.TdlibSettingsManager;
@@ -59,6 +60,7 @@ import org.thunderdog.challegram.unsorted.Settings;
 import org.thunderdog.challegram.util.EmojiStatusHelper;
 import org.thunderdog.challegram.util.text.Counter;
 import org.thunderdog.challegram.util.text.Text;
+import org.thunderdog.challegram.util.text.TextColorSets;
 import org.thunderdog.challegram.util.text.TextMedia;
 import org.thunderdog.challegram.widget.BaseView;
 
@@ -609,6 +611,39 @@ public class ChatView extends BaseView implements TdlibSettingsManager.Preferenc
       }
 
       title.draw(c, titleX, titleTop);
+
+      // Draw hidden/locked chat badges
+      long chatId = chat.getChatId();
+      long accountId = tdlib.id();
+      MeowXPrivacyVaultManager vault = MeowXPrivacyVaultManager.getInstance();
+      boolean isHiddenRevealed = vault.isHiddenChatsRevealed() && vault.isChatHidden(accountId, chatId);
+      boolean isLocked = vault.isChatLocked(accountId, chatId);
+
+      if (isHiddenRevealed) {
+        Drawable d = Icons.getSecureDrawable();
+        Icons.drawBitmapRtl(
+          c,
+          R.drawable.baseline_eye_off_24,
+          titleX - Screen.dp(7f),
+          titleTop + title.getHeight() / 2 - d.getMinimumHeight() / 2,
+          Paints.getIconLightPorterDuffPaint(),
+          viewWidth,
+          rtl
+        );
+        titleX += Screen.dp(14f);
+      } else if (isLocked) {
+        Drawable d = Icons.getSecureDrawable();
+        Icons.drawBitmapRtl(
+          c,
+          R.drawable.baseline_lock_24,
+          titleX - Screen.dp(7f),
+          titleTop + title.getHeight() / 2 - d.getMinimumHeight() / 2,
+          Paints.getIconLightPorterDuffPaint(),
+          viewWidth,
+          rtl
+        );
+        titleX += Screen.dp(14f);
+      }
     }
 
     EmojiStatusHelper.EmojiStatusDrawable emojiStatus = chat.getEmojiStatus();
@@ -698,20 +733,28 @@ public class ChatView extends BaseView implements TdlibSettingsManager.Preferenc
       }
     }
 
-    Counter counter = chat.getCounter();
-    float counterRight = viewWidth - getRightPadding();
-    float counterRadius = getCounterRadius();
-    float counterCenterY = getCounterTop(chatListMode);
-    counter.draw(c, counterRight - counterRadius, counterCenterY, Gravity.RIGHT, 1f);
-    counterRight -= counter.getScaledWidth(getTimePaddingLeft());
+    // Hide counters for locked chats
+    MeowXPrivacyVaultManager vault = MeowXPrivacyVaultManager.getInstance();
+    long chatId = chat.getChatId();
+    long accountId = tdlib.id();
+    boolean shouldMaskPreview = vault.shouldMaskPreview(accountId, chatId);
 
-    Counter mentionCounter = chat.getMentionCounter();
-    mentionCounter.draw(c, counterRight - counterRadius, counterCenterY, Gravity.RIGHT, 1f, this, ColorId.badgeText);
-    counterRight -= mentionCounter.getScaledWidth(getTimePaddingLeft());
+    if (!shouldMaskPreview) {
+      Counter counter = chat.getCounter();
+      float counterRight = viewWidth - getRightPadding();
+      float counterRadius = getCounterRadius();
+      float counterCenterY = getCounterTop(chatListMode);
+      counter.draw(c, counterRight - counterRadius, counterCenterY, Gravity.RIGHT, 1f);
+      counterRight -= counter.getScaledWidth(getTimePaddingLeft());
 
-    Counter reactionCounter = chat.getReactionsCounter();
-    reactionCounter.draw(c, counterRight - counterRadius, counterCenterY, Gravity.RIGHT, 1f, this, chat.notificationsEnabled() ? ColorId.badgeText : ColorId.badgeMutedText);
-    counterRight -= reactionCounter.getScaledWidth(getTimePaddingLeft());
+      Counter mentionCounter = chat.getMentionCounter();
+      mentionCounter.draw(c, counterRight - counterRadius, counterCenterY, Gravity.RIGHT, 1f, this, ColorId.badgeText);
+      counterRight -= mentionCounter.getScaledWidth(getTimePaddingLeft());
+
+      Counter reactionCounter = chat.getReactionsCounter();
+      reactionCounter.draw(c, counterRight - counterRadius, counterCenterY, Gravity.RIGHT, 1f, this, chat.notificationsEnabled() ? ColorId.badgeText : ColorId.badgeMutedText);
+      counterRight -= reactionCounter.getScaledWidth(getTimePaddingLeft());
+    }
 
     TdlibStatusManager.Helper status = chat.statusHelper();
     TdlibStatusManager.ChatState state = status != null ? status.drawingState() : null;
@@ -760,7 +803,14 @@ public class ChatView extends BaseView implements TdlibSettingsManager.Preferenc
           }
         }
 
-        text.draw(c, chat.getTextLeft(), textTop, null, textAlpha, textMediaReceiver);
+        if (shouldMaskPreview) {
+          // Draw masked preview
+          String maskedText = "••••••";
+          Text masked = new Text.Builder(maskedText, Integer.MAX_VALUE, Paints.robotoStyleProvider(14f), TextColorSets.Regular.LIGHT).singleLine().build();
+          masked.draw(c, chat.getTextLeft(), textTop, null, textAlpha, null);
+        } else {
+          text.draw(c, chat.getTextLeft(), textTop, null, textAlpha, textMediaReceiver);
+        }
       }
 
       if (needRestore) {

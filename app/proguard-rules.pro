@@ -48,6 +48,16 @@
 # https://github.com/androidx/media/issues/2535
 -keep class androidx.media3.transformer.ExoPlayerAssetLoader$Factory { *; }
 
+# == CATGRAM X MEOWX ==
+
+# Keep MeowX Privacy Vault classes
+-keep class com.catgram.x.meowx.** { *; }
+-keep class com.catgram.x.meowx.MeowXPrivacyVaultManager { *; }
+-keep class com.catgram.x.meowx.MeowXHiddenChatFilter { *; }
+
+# Keep AndroidX Biometric
+-keep class androidx.biometric.** { *; }
+
 # https://developers.google.com/ml-kit/known-issues#android_issues
 -keep class com.google.mlkit.nl.languageid.internal.LanguageIdentificationJni { *; }
 -keep class com.google.mlkit.nl.languageid.internal.ThickLanguageIdentifier { *; }

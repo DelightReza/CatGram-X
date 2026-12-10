@@ -98,13 +98,13 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
   }
 
   @Override
-  public final void displayNotificationGroup (@NonNull Context context, @NonNull TdlibNotificationHelper helper, int badgeCount, boolean allowPreview, @NonNull TdlibNotificationGroup group, @Nullable TdlibNotificationSettings settings) {
+  public final void displayNotificationGroup (@NonNull Context context, @NonNull TdlibNotificationHelper helper, int badgeCount, boolean allowPreview, @NonNull TdlibNotificationGroup group, @Nullable TdlibNotificationSettings settings, boolean isDisguised) {
     NotificationManagerCompat manager = helper.manager();
     if (USE_GROUPS) {
-      if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, settings, false) == DISPLAY_STATE_FAIL)
+      if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, settings, false, isDisguised) == DISPLAY_STATE_FAIL)
         return;
     }
-    displaySummaryNotification(manager, context, helper, badgeCount, allowPreview, settings, group.getCategory(), false);
+    displaySummaryNotification(manager, context, helper, badgeCount, allowPreview, settings, group.getCategory(), false, isDisguised);
   }
 
   public final void rebuildNotificationsSilently (@NonNull Context context, @NonNull TdlibNotificationHelper helper, int badgeCount, boolean allowPreview, TdApi.NotificationSettingsScope scope, long specificChatId, int specificGroupId) {
@@ -113,13 +113,13 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
     if (USE_GROUPS) {
       if (specificGroupId != 0) {
         TdlibNotificationGroup group = helper.findGroup(specificGroupId);
-        if (group != null && displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
+        if (group != null && displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true, false) != DISPLAY_STATE_FAIL) {
           categories.put(group.getCategory(), 1);
         }
       } else if (specificChatId != 0) {
         for (TdlibNotificationGroup group : helper) {
           if (group.getChatId() == specificChatId) {
-            if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
+            if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true, false) != DISPLAY_STATE_FAIL) {
               categories.put(group.getCategory(), 1);
             }
           }
@@ -142,14 +142,14 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
               throw Td.unsupported(scope);
           }
           if (matches) {
-            if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
+            if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true, false) != DISPLAY_STATE_FAIL) {
               categories.put(group.getCategory(), 1);
             }
           }
         }
       } else {
         for (TdlibNotificationGroup group : helper) {
-          if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
+          if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true, false) != DISPLAY_STATE_FAIL) {
             categories.put(group.getCategory(), 1);
           }
         }
@@ -163,7 +163,7 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
     if (categories.size() > 0) {
       for (int i = 0; i < categories.size(); i++) {
         int category = categories.keyAt(i);
-        displaySummaryNotification(manager, context, helper, badgeCount, allowPreview, null, category, true);
+        displaySummaryNotification(manager, context, helper, badgeCount, allowPreview, null, category, true, false);
       }
     }
   }
@@ -172,9 +172,9 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
   public final void hideNotificationGroup (@NonNull Context context, @NonNull TdlibNotificationHelper helper, int badgeCount, boolean allowPreview, @NonNull TdlibNotificationGroup group) {
     NotificationManagerCompat manager = helper.manager();
     if (USE_GROUPS) {
-      displayChildNotification(manager, context, helper, badgeCount, false, group, null, false);
+      displayChildNotification(manager, context, helper, badgeCount, false, group, null, false, false);
     }
-    displaySummaryNotification(manager, context, helper, badgeCount, allowPreview, null, group.getCategory(), true); // rebuild, because we need to hide notification asap
+    displaySummaryNotification(manager, context, helper, badgeCount, allowPreview, null, group.getCategory(), true, false); // rebuild, because we need to hide notification asap
   }
 
   @Override
@@ -183,13 +183,13 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
     SparseIntArray categories = new SparseIntArray(5);
     if (USE_GROUPS) {
       for (TdlibNotificationGroup group : helper) {
-        displayChildNotification(manager, context, helper, badgeCount, false, group, null, false);
+        displayChildNotification(manager, context, helper, badgeCount, false, group, null, false, false);
         categories.put(group.getCategory(), 1);
       }
     }
     for (int i = 0; i < categories.size(); i++) {
       int category = categories.keyAt(i);
-      displaySummaryNotification(manager, context, helper, badgeCount, false, null, category, true); // rebuild, because we need to hide notification asap
+      displaySummaryNotification(manager, context, helper, badgeCount, false, null, category, true, false); // rebuild, because we need to hide notification asap
     }
   }
 
@@ -235,14 +235,14 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
   public static final int DISPLAY_STATE_POSTPONED = 2;
   public static final int DISPLAY_STATE_OK = 3;
 
-  protected final int displayChildNotification (NotificationManagerCompat manager, Context context, @NonNull TdlibNotificationHelper helper, int badgeCount, boolean allowPreview, @NonNull TdlibNotificationGroup group, TdlibNotificationSettings settings, boolean isRebuild) {
-    return displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, settings, helper.getNotificationIdForGroup(group.getId()), false, isRebuild);
+  protected final int displayChildNotification (NotificationManagerCompat manager, Context context, @NonNull TdlibNotificationHelper helper, int badgeCount, boolean allowPreview, @NonNull TdlibNotificationGroup group, TdlibNotificationSettings settings, boolean isRebuild, boolean isDisguised) {
+    return displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, settings, helper.getNotificationIdForGroup(group.getId()), false, isRebuild, isDisguised);
   }
 
   private static final long CHAT_MAX_DELAY = 200;
 
   @SuppressWarnings("deprecation")
-  protected final int displayChildNotification (NotificationManagerCompat manager, Context context, @NonNull TdlibNotificationHelper helper, int badgeCount, boolean allowPreview, @NonNull TdlibNotificationGroup group, TdlibNotificationSettings settings, int notificationId, boolean isSummary, boolean isRebuild) {
+  protected final int displayChildNotification (NotificationManagerCompat manager, Context context, @NonNull TdlibNotificationHelper helper, int badgeCount, boolean allowPreview, @NonNull TdlibNotificationGroup group, TdlibNotificationSettings settings, int notificationId, boolean isSummary, boolean isRebuild, boolean isDisguised) {
     final int category = group.getCategory();
     if (Config.REUSE_NOTIFICATION_ICONS) {
       tdlib.context().notificationIcons().resetUsedIcons(tdlib.id(), group.getChatId());
@@ -282,6 +282,12 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
 
     String channelId;
     String rShortcutId = null;
+
+    // Handle disguised notifications for hidden chats
+    if (isDisguised) {
+      allowPreview = false; // Force no preview for disguised notifications
+    }
+
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       android.app.NotificationChannel channel;
       try {
@@ -313,18 +319,25 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
     final boolean onlyScheduled = group.isOnlyScheduled();
     final boolean onlySilent = group.isOnlyInitiallySilent();
     final boolean isChannel = tdlib.isChannelChat(chat);
-    final CharSequence visualChatTitle = Lang.getNotificationTitle(
-      chat.id,
-      chatTitle,
-      group.getTotalCount(),
-      tdlib.isSelfChat(group.getChatId()),
-      tdlib.isMultiChat(chat),
-      isChannel,
-      group.isMention(),
-      onlyPinned,
-      onlyScheduled,
-      onlySilent
-    );
+
+    // Use generic title for disguised notifications
+    final CharSequence visualChatTitle;
+    if (isDisguised) {
+      visualChatTitle = Lang.getString(R.string.NotificationDisguisedChatTitle);
+    } else {
+      visualChatTitle = Lang.getNotificationTitle(
+        chat.id,
+        chatTitle,
+        group.getTotalCount(),
+        tdlib.isSelfChat(group.getChatId()),
+        tdlib.isMultiChat(chat),
+        isChannel,
+        group.isMention(),
+        onlyPinned,
+        onlyScheduled,
+        onlySilent
+      );
+    }
 
     // Content preview download
     List<TdApi.File> cloudReferences = null;
@@ -497,7 +510,10 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
       if (mergedList.size() == 1) {
         TdlibNotification notification = mergedList.get(0);
         final CharSequence messageText;
-        if (needPreview) {
+        if (isDisguised) {
+          // Disguised mode: show generic "New message" without sender/preview
+          messageText = Lang.getString(R.string.NotificationDisguisedNewMessage);
+        } else if (needPreview) {
           CharSequence content = notification.getTextRepresentation(tdlib, group.isMention() && onlyPinned, true, hasCustomText);
           messageText = Config.USE_GROUP_NAMES || tdlib.isUserChat(chat) || tdlib.isChannelChat(chat) ? content : Lang.getString(R.string.format_notificationContentGroup, notification.findSenderName(), content);
         } else {
@@ -525,7 +541,10 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
             isEditedVisible = true;
           }
         }
-        if (needPreview) {
+        if (isDisguised) {
+          // Disguised mode: show generic "New message" without sender/preview
+          messageText = Lang.getString(R.string.NotificationDisguisedNewMessage);
+        } else if (needPreview) {
           CharSequence content = mergedList.get(0).getTextRepresentation(tdlib, group.isMention() && onlyPinned, true, mergedList, isEdited, isEditedVisible, hasCustomText);
           messageText = Config.USE_GROUP_NAMES || tdlib.isUserChat(chat) || tdlib.isChannelChat(chat) ? content : Lang.getCharSequence(R.string.format_notificationContentGroup, mergedList.get(0).findSenderName(), content);
         } else {
@@ -846,7 +865,7 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
     }
   }
 
-  protected final void displaySummaryNotification (NotificationManagerCompat manager, Context context, @NonNull TdlibNotificationHelper helper, int badgeCount, boolean allowPreview, TdlibNotificationSettings settings, int category, boolean isRebuild) {
+  protected final void displaySummaryNotification (NotificationManagerCompat manager, Context context, @NonNull TdlibNotificationHelper helper, int badgeCount, boolean allowPreview, TdlibNotificationSettings settings, int category, boolean isRebuild, boolean isDisguised) {
     int summaryNotificationId = helper.getBaseNotificationId(category);
     if (helper.isEmpty() || !tdlib.account().allowNotifications()) {
       manager.cancel(helper.tag(category), summaryNotificationId);
@@ -857,6 +876,12 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
       manager.cancel(helper.tag(category), summaryNotificationId);
       return;
     }
+
+    // Handle disguised notifications
+    if (isDisguised) {
+      allowPreview = false;
+    }
+
     if (USE_GROUPS && allowPreview) {
       // Display single child notification as primary notification, as there's no need in a group
       TdlibNotificationGroup singleGroup = null;
@@ -870,7 +895,7 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
       }
       if (singleGroup != null) {
         // manager.cancel(TdlibNotificationManager.TAG_MESSAGES, helper.getNotificationIdForGroup(singleGroup.getId()));
-        if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, singleGroup, settings, summaryNotificationId, true, isRebuild) != DISPLAY_STATE_FAIL) {
+        if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, singleGroup, settings, summaryNotificationId, true, isRebuild, isDisguised) != DISPLAY_STATE_FAIL) {
           tdlib.settings().forgetNotificationProblems();
         }
         return;

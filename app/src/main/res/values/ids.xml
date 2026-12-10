@@ -1467,4 +1467,40 @@
   <item type="id" name="btn_playback_speed_1_2" />
   <item type="id" name="btn_playback_speed_1_5" />
   <item type="id" name="btn_playback_speed_2_0" />
+
+  <!-- CATGRAM X PRIVACY & SECURITY BUTTONS -->
+  <item type="id" name="controller_catgramx_privacy_security" />
+  <item type="id" name="controller_hiddenChatsManagement" />
+  <item type="id" name="controller_hiddenAccounts" />
+  <item type="id" name="btn_catgramx_privacy_security" />
+  <item type="id" name="btn_vaultPasscode" />
+  <item type="id" name="btn_vaultBiometrics" />
+  <item type="id" name="btn_vaultTriggerMode" />
+  <item type="id" name="btn_vaultAutoHide" />
+  <item type="id" name="btn_hiddenChats" />
+  <item type="id" name="btn_vaultNotificationMode" />
+  <item type="id" name="btn_vaultLockArchive" />
+  <item type="id" name="btn_vaultLockSecret" />
+  <item type="id" name="btn_vaultLockSettings" />
+  <item type="id" name="btn_hiddenAccounts" />
+  <item type="id" name="btn_vaultDecoyPasscode" />
+  <item type="id" name="btn_vaultArchiveStealth" />
+  <item type="id" name="btn_vaultExport" />
+  <item type="id" name="btn_vaultImport" />
+  <item type="id" name="btn_triggerSearch" />
+  <item type="id" name="btn_triggerCompose" />
+  <item type="id" name="btn_triggerBoth" />
+  <item type="id" name="btn_notifMute" />
+  <item type="id" name="btn_notifDisguised" />
+  <item type="id" name="btn_changeDecoy" />
+  <item type="id" name="btn_disableDecoy" />
+  <item type="id" name="btn_hideChat" />
+  <item type="id" name="btn_lockChat" />
+  <item type="id" name="btn_unhideChat" />
+  <item type="id" name="btn_unlockChat" />
+  <item type="id" name="btn_deselectAll" />
+  <item type="id" name="btn_unhideSelected" />
+  <item type="id" name="btn_lockSelected" />
+  <item type="id" name="btn_cancelSelection" />
+  <item type="id" name="btn_hideSelected" />
 </resources>

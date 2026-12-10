@@ -54,6 +54,11 @@ public class SettingsCatGramXController extends RecyclerViewController<Void> imp
       new ListItem(ListItem.TYPE_SETTING, R.id.btn_catgramx_github, R.drawable.baseline_github_24, R.string.CatGramXGitHub),
       new ListItem(ListItem.TYPE_ICONIZED_EMPTY, R.id.btn_catgramx_about, R.drawable.catgram_x_logo_96,
         Lang.getString(R.string.CatGramXAboutText, BuildConfig.ORIGINAL_VERSION_NAME), false),
+      new ListItem(ListItem.TYPE_SHADOW_BOTTOM),
+      new ListItem(ListItem.TYPE_EMPTY_OFFSET_SMALL),
+      new ListItem(ListItem.TYPE_HEADER, 0, 0, R.string.CatGramXPrivacyAndSecurity),
+      new ListItem(ListItem.TYPE_SHADOW_TOP),
+      new ListItem(ListItem.TYPE_VALUED_SETTING, R.id.btn_catgramx_privacy_security, R.drawable.baseline_security_24, R.string.CatGramXPrivacyAndSecurity),
       new ListItem(ListItem.TYPE_SHADOW_BOTTOM)
     }, false);
     recyclerView.setAdapter(adapter);
@@ -70,6 +75,8 @@ public class SettingsCatGramXController extends RecyclerViewController<Void> imp
         .setMessage(R.string.CatGramXAboutText)
         .setPositiveButton(android.R.string.ok, null)
         .show();
+    } else if (v.getId() == R.id.btn_catgramx_privacy_security) {
+      navigateTo(new SettingsCatGramXPrivacyAndSecurityController(context(), tdlib));
     }
   }
 }

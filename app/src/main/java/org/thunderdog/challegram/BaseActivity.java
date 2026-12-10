@@ -71,6 +71,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.drinkless.tdlib.TdApi;
 import org.drinkmore.Tracer;
+import com.catgram.x.meowx.MeowXPrivacyVaultManager;
 import org.thunderdog.challegram.component.attach.MediaLayout;
 import org.thunderdog.challegram.component.base.ProgressWrap;
 import org.thunderdog.challegram.component.chat.InlineResultsWrap;
@@ -166,6 +167,8 @@ import me.vkryl.core.reference.ReferenceUtils;
 import nl.dionsegijn.konfetti.xml.KonfettiView;
 import tgx.app.RecaptchaProviderRegistry;
 import tgx.webproxy.WebProxyCarriers;
+
+import com.catgram.x.meowx.MeowXPrivacyVaultManager;
 
 @SuppressWarnings("deprecation")
 public abstract class BaseActivity extends FragmentActivity implements View.OnTouchListener, FactorAnimator.Target, Keyboard.OnStateChangeListener, ThemeChangeListener, SensorEventListener, TGPlayerController.TrackChangeListener, TGLegacyManager.EmojiLoadListener, Lang.Listener, Handler.Callback {
@@ -1152,6 +1155,9 @@ public abstract class BaseActivity extends FragmentActivity implements View.OnTo
     } catch (Throwable t) {
       Log.w(t);
     }
+
+    // Auto-hide hidden chats and accounts when app goes to background
+    MeowXPrivacyVaultManager.getInstance().onAppBackgrounded();
   }
 
   private IntentFilter timeFilter;
