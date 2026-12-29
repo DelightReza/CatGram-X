@@ -55,10 +55,11 @@ public class SettingsCatGramXController extends RecyclerViewController<Void> imp
       new ListItem(ListItem.TYPE_SEPARATOR),
       // About section.
       new ListItem(ListItem.TYPE_HEADER, 0, 0, R.string.CatGramXAbout),
-      new ListItem(ListItem.TYPE_DESCRIPTION, 0, 0, Lang.getString(R.string.CatGramXAboutText, BuildConfig.ORIGINAL_VERSION_NAME)),
       new ListItem(ListItem.TYPE_SEPARATOR),
       // GitHub — part of the About footer, clickable row (not a heavy button).
       new ListItem(ListItem.TYPE_SETTING, R.id.btn_catgramx_github, R.drawable.baseline_github_24, R.string.CatGramXGitHub),
+      // Description comes after GitHub row, then footer info.
+      new ListItem(ListItem.TYPE_DESCRIPTION, 0, 0, Lang.getString(R.string.CatGramXAboutText, BuildConfig.ORIGINAL_VERSION_NAME)),
       new ListItem(ListItem.TYPE_DESCRIPTION, 0, 0, R.string.CatGramXFooterInfo),
       new ListItem(ListItem.TYPE_SHADOW_BOTTOM)
     }, false);
