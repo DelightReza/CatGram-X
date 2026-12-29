@@ -208,6 +208,8 @@ public class ListItem {
 
   private int height;
 
+  private int gravity;
+
   private Object data;
 
   public ListItem (int viewType) {
@@ -313,6 +315,15 @@ public class ListItem {
   public ListItem setRadioColorId (@ColorId int colorId) {
     this.radioColorId = colorId;
     return this;
+  }
+
+  public ListItem setGravity (int gravity) {
+    this.gravity = gravity;
+    return this;
+  }
+
+  public int getGravity () {
+    return gravity;
   }
 
   @ColorId

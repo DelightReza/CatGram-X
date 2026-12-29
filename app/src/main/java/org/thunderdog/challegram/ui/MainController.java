@@ -118,6 +118,7 @@ import org.thunderdog.challegram.tool.Strings;
 import org.thunderdog.challegram.tool.TGMimeType;
 import org.thunderdog.challegram.tool.UI;
 import org.thunderdog.challegram.tool.Views;
+import org.thunderdog.challegram.unsorted.MeowXPrivacy;
 import org.thunderdog.challegram.unsorted.Passcode;
 import org.thunderdog.challegram.unsorted.Settings;
 import org.thunderdog.challegram.unsorted.Test;
@@ -947,6 +948,73 @@ public class MainController extends ViewPagerController<Void> implements Menu, M
       navigateTo(c);
     }
     return true;
+  }
+
+  @Override
+  public boolean onOverlayButtonLongClick (int id, View view) {
+    if (id == R.id.btn_float_compose) {
+      boolean now = !MeowXPrivacy.instance().isShowHiddenChats();
+      MeowXPrivacy privacy = MeowXPrivacy.instance();
+      if (!privacy.isEnabled()) {
+        // Privacy not enabled yet — turn it on.
+        privacy.setEnabled(true);
+      }
+      if (now) {
+        // Unveiling hidden chats requires the MeowX passcode.
+        if (!privacy.hasPasscode()) {
+          // No passcode yet — prompt the user to create one.
+          MeowXPasscodeController c = new MeowXPasscodeController(view.getContext(), tdlib);
+          MeowXPasscodeController.Args args = new MeowXPasscodeController.Args();
+          args.mode = MeowXPasscodeController.MODE_SETUP;
+          args.titleRes = R.string.ChooseYourPIN;
+          args.onPasscodeSet = new MeowXPasscodeController.StringCallback() {
+            @Override
+            public void onString(String pin) {
+              privacy.beginSuppression();
+              privacy.setPasscode(pin);
+              privacy.setShowHiddenChats(true);
+              privacy.endSuppression();
+              UI.showToast(R.string.MeowXHiddenChatsShown, Toast.LENGTH_SHORT);
+            }
+          };
+          c.setArguments(args);
+          UI.post(() -> {
+            if (!navigateTo(c)) {
+              UI.post(() -> navigateTo(c), 350L);
+            }
+          }, 350L);
+          return true;
+        }
+        // Passcode is set — require unlock before unveiling hidden chats.
+        MeowXPasscodeController c = new MeowXPasscodeController(view.getContext(), tdlib);
+        MeowXPasscodeController.Args args = new MeowXPasscodeController.Args();
+        args.mode = MeowXPasscodeController.MODE_UNLOCK;
+        args.biometricsEnabled = privacy.isBiometricsEnabled();
+        args.unlockTitleRes = R.string.MeowXPrivacyPasscodeRequired;
+        args.onUnlocked = new Runnable() {
+          @Override
+          public void run () {
+            privacy.beginSuppression();
+            privacy.setShowHiddenChats(true);
+            privacy.endSuppression();
+            UI.showToast(R.string.MeowXHiddenChatsShown, Toast.LENGTH_SHORT);
+          }
+        };
+        c.setArguments(args);
+        UI.post(() -> {
+          if (!navigateTo(c)) {
+            UI.post(() -> navigateTo(c), 350L);
+          }
+        }, 350L);
+        return true;
+      } else {
+        // Concealing (hiding) revealed chats does NOT require a passcode.
+        privacy.setShowHiddenChats(false);
+        UI.showToast(R.string.MeowXHiddenChatsHidden, Toast.LENGTH_SHORT);
+        return true;
+      }
+    }
+    return false;
   }
 
   @Override

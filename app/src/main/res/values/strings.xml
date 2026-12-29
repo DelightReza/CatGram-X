@@ -323,6 +323,7 @@
   <string name="UnsupportedMessage">Unsupported message</string>
   <string name="UnsupportedMessageType">Unsupported message</string>
   <string name="YouHaveNewMessage">You have a new message</string>
+  <string name="User">User</string>
   <string name="ChatContentVoice">Voice Message</string>
   <string name="ChatContentVoiceDuration">%1$s (%2$s)</string>
   <string name="ChatContentRoundVideo">Video Message</string>
@@ -802,6 +803,8 @@
   <string name="NewGroup">New Group</string>
   <string name="NewChat">New Chat</string>
   <string name="ChooseYourPIN">Choose your PIN</string>
+  <string name="MeowXPrivacyEnterOldPasscode">Enter Your old Passcode</string>
+  <string name="MeowXPrivacySetNewPIN">Set your New PIN</string>
   <string name="ChooseYourPassword">Choose your password</string>
   <string name="ChooseYourPattern">Choose your pattern</string>
   <string name="ChooseYourGesture">Draw your gesture</string>
@@ -950,6 +953,50 @@
   <string name="CatGramXAbout">About</string>
   <string name="CatGramXGitHub">GitHub</string>
   <string name="CatGramXAboutText">An independent CatGram X fork.\nVersion %1$s\n\nVisit the CatGram X GitHub repository for source code and updates.</string>
+  <string name="CatGramXFooterInfo">Built with Telegram X sources. Not affiliated with Telegram Messenger LLP.</string>
+
+  <!-- MeowX Privacy (Hide / Lock Chats) -->
+
+  <string name="CatGramXPrivacy">MeowX Privacy</string>
+  <string name="CatGramXPrivacyTitle">Hide &amp; Lock Chats</string>
+  <string name="CatGramXPrivacySummary">Protect your private chats with a passcode and hide them from the chat list.</string>
+  <string name="MeowXPrivacyAndSecurity">MeowX Privacy &amp; Security</string>
+  <string name="MeowXPrivacyEnable">Hide &amp; Lock Chats</string>
+  <string name="MeowXPrivacyEnableInfo">When enabled, hidden and locked chats are protected by your MeowX passcode.</string>
+  <string name="MeowXPrivacyShowHiddenChats">Show Hidden Chats</string>
+  <string name="MeowXPrivacyShowHiddenChatsInfo">Reveals hidden chats in your chat list. You can also unveil them by long-pressing the Compose FAB. Requires your MeowX passcode.</string>
+  <string name="MeowXPrivacyPasscodeRequired">MeowX passcode required</string>
+  <string name="MeowXPrivacyPasscodeRequiredToDisable">Enter your PIN to disable</string>
+  <string name="MeowXPrivacyHideChats">Hide Chats</string>
+  <string name="MeowXPrivacyHideChatsInfo">Hidden chats are removed from the chat list and require your MeowX passcode to open.</string>
+  <string name="MeowXPrivacyNotifications">Disable Notification</string>
+  <string name="MeowXPrivacyNotificationsInfo">When enabled, notifications from hidden chats are disabled.</string>
+  <string name="MeowXPrivacyShowHiddenMessageNotification">Mask Hidden Chat Notification</string>
+  <string name="MeowXPrivacyShowHiddenMessageNotificationInfo">When enabled, notifications from hidden chats are hidden.</string>
+  <string name="MeowXPrivacyAutoHide">Auto Hide Chats</string>
+  <string name="MeowXPrivacyAutoHideInfo">Automatically lock hidden chats after the selected time.</string>
+  <string name="MeowXPrivacyAutoHideOff">Off</string>
+  <string name="MeowXPrivacyAutoHide30Sec">After 30 seconds</string>
+  <string name="MeowXPrivacyAutoHideInstant">Instantly when app goes to background</string>
+  <string name="MeowXPrivacyAutoHide1Min">After 1 minute</string>
+  <string name="MeowXPrivacyAutoHide5Min">After 5 minutes</string>
+  <string name="MeowXPrivacyAutoHide15Min">After 15 minutes</string>
+  <string name="MeowXPrivacyAutoHide30Min">After 30 minutes</string>
+  <string name="MeowXPrivacyAutoHideNever">Never</string>
+  <string name="MeowXPrivacySetPasscode">Set MeowX Passcode</string>
+  <string name="MeowXPrivacyChangePasscode">Change MeowX Passcode</string>
+  <string name="MeowXPrivacyPasscodeInfo">PIN, Password, Biometric or Gesture — used to unlock, unveil and manage hidden and locked chats.</string>
+  <string name="MeowXPrivacyBiometrics">Use Biometrics</string>
+  <string name="MeowXPrivacyBiometricsInfo">Unlock hidden chats with fingerprint or face instead of the PIN.</string>
+  <string name="MeowXPrivacyBiometricsUnavailable">Biometrics not available on this device</string>
+  <string name="MeowXPrivacyNoChats">No chats</string>
+  <string name="MeowXPrivacyUnlock">Unlock</string>
+  <string name="MeowXPrivacyEnterPasscode">Enter your MeowX passcode</string>
+  <string name="MeowXPrivacyWrongPasscode">Wrong passcode, try again</string>
+  <string name="HideChat">Hide Chat</string>
+  <string name="UnhideChat">Unhide Chat</string>
+  <string name="MeowXHiddenChatsShown">Hidden chats are now visible</string>
+  <string name="MeowXHiddenChatsHidden">Hidden chats are now hidden</string>
   <string name="AskAQuestionInfo">Please note that Telegram Support is done by volunteers. We try to respond as quickly as possible, but it may take a while.\n\nPlease take a look at the [Telegram FAQ](https://telegram.org/faq#general-questions): it has answers to most questions and important tips for [troubleshooting](https://telegram.org/faq#troubleshooting).</string>
   <string name="AskButton">Ask a volunteer</string>
   <string name="OpenThisLink">Open this link?\n\n%1$s</string>

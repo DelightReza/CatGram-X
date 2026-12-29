@@ -50,10 +50,17 @@ public class SettingsCatGramXController extends RecyclerViewController<Void> imp
     SettingsAdapter adapter = new SettingsAdapter(this);
     adapter.setItems(new ListItem[] {
       new ListItem(ListItem.TYPE_SHADOW_TOP),
-      new ListItem(ListItem.TYPE_HEADER, 0, 0, R.string.CatGramXAbout),
+      // MeowX Privacy & Security — always at the top, above About.
+      new ListItem(ListItem.TYPE_SETTING, R.id.btn_meowx_privacy, R.drawable.baseline_lock_24, R.string.MeowXPrivacyAndSecurity),
+      new ListItem(ListItem.TYPE_SEPARATOR),
+      // About section.
+      new ListItem(ListItem.TYPE_HEADER, 0, 0, R.string.CatGramXAbout).setGravity(android.view.Gravity.CENTER_HORIZONTAL | android.view.Gravity.CENTER_VERTICAL),
+      new ListItem(ListItem.TYPE_SEPARATOR),
+      // GitHub — part of the About footer, clickable row (not a heavy button).
       new ListItem(ListItem.TYPE_SETTING, R.id.btn_catgramx_github, R.drawable.baseline_github_24, R.string.CatGramXGitHub),
-      new ListItem(ListItem.TYPE_ICONIZED_EMPTY, R.id.btn_catgramx_about, R.drawable.catgram_x_logo_96,
-        Lang.getString(R.string.CatGramXAboutText, BuildConfig.ORIGINAL_VERSION_NAME), false),
+      // Description comes after GitHub row, then footer info — centred.
+      new ListItem(ListItem.TYPE_DESCRIPTION, 0, 0, Lang.getString(R.string.CatGramXAboutText, BuildConfig.ORIGINAL_VERSION_NAME)).setGravity(android.view.Gravity.CENTER_HORIZONTAL | android.view.Gravity.CENTER_VERTICAL),
+      new ListItem(ListItem.TYPE_DESCRIPTION, 0, 0, R.string.CatGramXFooterInfo).setGravity(android.view.Gravity.CENTER_HORIZONTAL | android.view.Gravity.CENTER_VERTICAL),
       new ListItem(ListItem.TYPE_SHADOW_BOTTOM)
     }, false);
     recyclerView.setAdapter(adapter);
@@ -64,12 +71,8 @@ public class SettingsCatGramXController extends RecyclerViewController<Void> imp
     if (v.getId() == R.id.btn_catgramx_github) {
       tdlib.ui().openUrl(this, "https://github.com/DelightReza/CatGram-X",
         new TdlibUi.UrlOpenParameters().disableInstantView());
-    } else if (v.getId() == R.id.btn_catgramx_about) {
-      new android.app.AlertDialog.Builder(context(), Theme.dialogTheme())
-        .setTitle(R.string.CatGramXAbout)
-        .setMessage(R.string.CatGramXAboutText)
-        .setPositiveButton(android.R.string.ok, null)
-        .show();
+    } else if (v.getId() == R.id.btn_meowx_privacy) {
+      navigateTo(new MeowXPrivacyController(context(), tdlib));
     }
   }
 }

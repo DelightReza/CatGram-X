@@ -29,6 +29,7 @@ import org.thunderdog.challegram.TDLib;
 import org.thunderdog.challegram.config.Config;
 import org.thunderdog.challegram.tool.UI;
 import org.thunderdog.challegram.unsorted.AppContext;
+import org.thunderdog.challegram.unsorted.MeowXPrivacy;
 import org.thunderdog.challegram.unsorted.Passcode;
 import org.thunderdog.challegram.unsorted.Settings;
 
@@ -280,6 +281,13 @@ public class TdlibNotificationHelper implements Iterable<TdlibNotificationGroup>
   }
 
   private void onGroupChanged (TdlibNotificationGroup group, boolean needNotification, long notificationSettingsChatId, @Nullable TdlibNotification edited) {
+    // MeowX Privacy: never display notifications from hidden chats when they are
+    // suppressed ("Disable Notification" on, or "Show Hidden Message Notification"
+    // off). Cancel any existing notification for the group instead.
+    if (!canNotify(group.getChatId())) {
+      manager().cancel(tag(group.getCategory()), getNotificationIdForGroup(group.getId()));
+      return;
+    }
     if (!needNotification && group.isHidden()) {
       if (edited != null) {
         edited.markAsEdited(true);
@@ -582,6 +590,24 @@ public class TdlibNotificationHelper implements Iterable<TdlibNotificationGroup>
       Context context = AppContext.get();
       int badgeCount = tdlib.getUnreadBadgeCount();
       boolean allowPreview = allowNotificationPreview();
+
+      // MeowX Privacy: cancel notifications for hidden chats when suppressed.
+      // Hidden chat notifications are shown only when both "Disable Notification"
+      // is OFF and "Show Hidden Message Notification" is ON.
+      MeowXPrivacy privacy = MeowXPrivacy.instance();
+      if (privacy.isEnabled()) {
+        NotificationManagerCompat manager = manager();
+        for (TdlibNotificationGroup group : this) {
+          long chatId = group.getChatId();
+          if (privacy.isChatHidden(chatId) && !canNotify(chatId)) {
+            // Only cancel for the specific chat/group if those are specified.
+            if (specificChatId != 0 && chatId != specificChatId) continue;
+            if (specificGroupId != 0 && group.getId() != specificGroupId) continue;
+            manager.cancel(tag(group.getCategory()), getNotificationIdForGroup(group.getId()));
+          }
+        }
+      }
+
       style.rebuildNotificationsSilently(context, this, badgeCount, allowPreview, scope, specificChatId, specificGroupId);
     }
     tdlib.context().setHavePendingNotifications(tdlib.id(), haveNotifications);
@@ -619,7 +645,20 @@ public class TdlibNotificationHelper implements Iterable<TdlibNotificationGroup>
     tdlib.context().notificationIcons().retainChats(tdlib.id(), chatIds);
   }
 
-  private boolean canNotify (long chatId) {
+  public boolean canNotify (long chatId) {
+    // MeowX Privacy: suppress notifications from hidden chats when
+    // notifications for hidden chats are disabled. When "Hide Hidden Message
+    // Notification" is ON, show a generic notification instead of suppressing.
+    MeowXPrivacy privacy = MeowXPrivacy.instance();
+    if (privacy.isEnabled() && privacy.isChatHidden(chatId)) {
+      if (!privacy.isNotificationsEnabled()) {
+        // "Disable Notification" ON → suppress entirely.
+        return false;
+      }
+      // "Hide Hidden Message Notification" ON → show a generic notification
+      // ("You have a new message") instead of the actual message content.
+      // Don't suppress — the content will be hidden in getTextRepresentation.
+    }
     return tdlib.chatNotificationsEnabled(chatId) || (tdlib.isMultiChat(chatId) && !(
       context.areMentionsDisabled(chatId) && context.arePinnedMessagesDisabled(chatId)
     ));

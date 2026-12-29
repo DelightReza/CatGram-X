@@ -101,6 +101,7 @@ import org.thunderdog.challegram.tool.Screen;
 import org.thunderdog.challegram.tool.Strings;
 import org.thunderdog.challegram.tool.UI;
 import org.thunderdog.challegram.tool.Views;
+import org.thunderdog.challegram.unsorted.MeowXPrivacy;
 import org.thunderdog.challegram.unsorted.Settings;
 import org.thunderdog.challegram.unsorted.Test;
 import org.thunderdog.challegram.util.Poller;
@@ -455,16 +456,59 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
 
   private long initializationTime;
   private boolean listInitialized, myUserLoaded;
+  // While a MeowX Privacy reloadList() is in flight, keep the old adapter data
+  // visible instead of blanking the RecyclerView. The adapter is cleared on the
+  // first displayChats() callback so the user never sees an empty list.
+  private boolean reloadListPending;
 
   private ItemTouchHelper touchHelper;
   private LiveLocationHelper liveLocationHelper;
   private TdlibChatListSlice list;
+
+  private final MeowXPrivacy.Listener meowXPrivacyListener = new MeowXPrivacy.Listener() {
+    @Override
+    public void onMeowXPrivacyChanged () {
+      runOnUiThreadOptional(new Runnable() {
+        @Override
+        public void run () {
+          reloadList();
+        }
+      });
+    }
+  };
 
   public TdlibChatListSlice list () {
     if (list == null) {
       this.list = tdlib.chatList(chatList()).slice(filter);
     }
     return list;
+  }
+
+  /**
+   * Re-build the chat list slice from scratch so the MeowX Privacy hide filter
+   * is re-applied to the full chat list. Used when the MeowX Privacy enabled
+   * state changes (e.g. long-press on the compose FAB), which must both hide
+   * newly-hidden chats and reveal previously-hidden ones. Simply filtering
+   * entries in {@link #displayChats} only works for chats that have already been
+   * added to the adapter; hidden chats that were never added can only come back
+   * by re-loading the whole list.
+   */
+  private void reloadList () {
+    if (isDestroyed())
+      return;
+    if (list != null) {
+      list.performDestroy();
+    }
+    list = tdlib.chatList(chatList()).slice(filter);
+    // Don't clear the adapter yet — keep old data visible to avoid flicker.
+    // The adapter will be cleared on the first displayChats() callback.
+    reloadListPending = true;
+    list.initializeList(this, this::displayChats, chatsView != null ? chatsView.getInitialLoadCount() : 40, () ->
+      runOnUiThreadOptional(() -> {
+        this.listInitialized = true;
+        checkListState();
+      })
+    );
   }
 
   private TdlibMessageViewer.Viewport chatsViewport;
@@ -483,6 +527,7 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
   @Override
   protected View onCreateView (Context context) {
     list();
+    MeowXPrivacy.instance().addListener(meowXPrivacyListener);
     updateNetworkStatus(tdlib.connectionState());
 
     contentView = new ContentFrameLayout(context);
@@ -795,15 +840,33 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
     int initialLoadCount = chatsView.getInitialLoadCount();
     List<TGChat> parsedChats = new ArrayList<>(entries.size());
     for (TdlibChatList.Entry entry : entries) {
-      parsedChats.add(new TGChat(this, chatList(), entry.chat, initialLoadCount-- >= 0));
+      TGChat chat = new TGChat(this, chatList(), entry.chat, initialLoadCount-- >= 0);
+      if (isMeowXHidden(chat)) {
+        continue;
+      }
+      parsedChats.add(chat);
     }
     runOnUiThreadOptional(() -> {
       initialLoadFinished = true;
+      if (reloadListPending) {
+        adapter.clear();
+        reloadListPending = false;
+      }
       adapter.addMore(parsedChats.toArray(new TGChat[0]));
     });
   }
 
   private boolean hideArchive, archiveCollapsed;
+
+  private boolean isMeowXHidden (long chatId) {
+    return MeowXPrivacy.instance().isEnabled() && MeowXPrivacy.instance().isChatHidden(chatId)
+      && !MeowXPrivacy.instance().isShowHiddenChats();
+  }
+
+  private boolean isMeowXHidden (TGChat chat) {
+    return isMeowXHidden(chat.getChatId());
+  }
+
   private TdlibChatList archiveList;
   private ChatListListener archiveListListener;
 
@@ -2134,6 +2197,27 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
   }
 
   private void openChat (TdApi.Chat chat) {
+    MeowXPrivacy privacy = MeowXPrivacy.instance();
+    boolean isProtected = privacy.isEnabled() && privacy.isChatHidden(chat.id);
+    if (isProtected && !privacy.isSessionUnlocked()) {
+      MeowXPasscodeController c = new MeowXPasscodeController(context(), tdlib);
+      MeowXPasscodeController.Args args = new MeowXPasscodeController.Args();
+      args.mode = MeowXPasscodeController.MODE_UNLOCK;
+      args.biometricsEnabled = privacy.isBiometricsEnabled();
+      args.onUnlocked = new Runnable() {
+        @Override
+        public void run () {
+          openChat(chat);
+        }
+      };
+      c.setArguments(args);
+      UI.post(() -> {
+        if (!navigateTo(c)) {
+          UI.post(() -> navigateTo(c), 350L);
+        }
+      }, 350L);
+      return;
+    }
     int highlightMode;
     Object shareItem = pickerDelegate != null ? pickerDelegate.getShareItem() : null;
     TdlibUi.ChatOpenParameters params;
@@ -2675,6 +2759,9 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
 
   @Override
   public void onChatChanged (TdlibChatList chatList, TdApi.Chat chat, int index, Tdlib.ChatChange changeInfo) {
+    if (isMeowXHidden(chat.id)) {
+      return;
+    }
     runOnUiThreadOptional(() -> {
       chatsView.processChatUpdate(
         adapter.updateChat(chat, index, changeInfo)
@@ -2684,6 +2771,9 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
 
   @Override
   public void onChatAdded (TdlibChatList chatList, TdApi.Chat chat, int atIndex, Tdlib.ChatChange changeInfo) {
+    if (isMeowXHidden(chat.id)) {
+      return;
+    }
     runOnUiThreadOptional(() ->
       chatsView.processChatUpdate(
         adapter.addChat(chat, atIndex, changeInfo)
@@ -2693,6 +2783,9 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
 
   @Override
   public void onChatRemoved (TdlibChatList chatList, TdApi.Chat chat, int fromIndex, Tdlib.ChatChange changeInfo) {
+    if (isMeowXHidden(chat.id)) {
+      return;
+    }
     runOnUiThreadOptional(() ->
       chatsView.processChatUpdate(
         adapter.removeChatById(chat, fromIndex, changeInfo)
@@ -2702,6 +2795,9 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
 
   @Override
   public void onChatMoved (TdlibChatList chatList, TdApi.Chat chat, int fromIndex, int toIndex, Tdlib.ChatChange changeInfo) {
+    if (isMeowXHidden(chat.id)) {
+      return;
+    }
     runOnUiThreadOptional(() ->
       chatsView.processChatUpdate(
         adapter.moveChat(chat, fromIndex, toIndex, changeInfo)
@@ -2741,6 +2837,7 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
     tdlib.contacts().removeListener(this);
     tdlib.context().dateManager().removeListener(this);
     tdlib.listeners().removeChatFolderListener(chatFolderId(), this);
+    MeowXPrivacy.instance().removeListener(meowXPrivacyListener);
   }
 
   // Updates

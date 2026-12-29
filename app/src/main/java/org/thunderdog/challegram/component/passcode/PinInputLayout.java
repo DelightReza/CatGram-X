@@ -7,6 +7,11 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *
@@ -30,9 +35,58 @@ public class PinInputLayout extends FrameLayoutFix implements View.OnClickListen
 
   private Callback callback;
   private boolean hasFeedback;
+  private View biometricView;
 
   public PinInputLayout (Context context) {
     super(context);
+  }
+
+  /**
+   * Set the biometric view to show in the bottom-left slot of the PIN pad.
+   * Works whether called before or after {@link #initWithFeedback(boolean)}.
+   * Never adds the same view twice; replacing or nulling removes the old one.
+   */
+  public void setBiometricView (View biometricView) {
+    // Remove existing biometric view if it's a child (handles replacement / null)
+    if (this.biometricView != null) {
+      removeView(this.biometricView);
+    }
+    this.biometricView = biometricView;
+    if (biometricView == null) {
+      requestLayout();
+      return;
+    }
+    layoutBiometricView();
+    // If buttons already exist, add now; otherwise fillButtons() will add it.
+    if (getChildCount() > 0 && indexOfChild(biometricView) < 0) {
+      addView(biometricView);
+    }
+    requestLayout();
+  }
+
+  /**
+   * Shared layout for the biometric view: 58dp, centered in the bottom-left
+   * slot, nudged down a touch beside the "0" button. Used by both
+   * setBiometricView() and updateHeights().
+   */
+  private void layoutBiometricView () {
+    if (biometricView == null) {
+      return;
+    }
+    int bioSize = Screen.dp(58);
+    int slotWidth = Screen.dp(BUTTON_WIDTH);
+    int leftMargin = (slotWidth - bioSize) / 2;
+    int buttonHeight = getButtonHeight();
+    int cy = buttonHeight * 3; // bottom row top
+    FrameLayoutFix.LayoutParams params = (FrameLayoutFix.LayoutParams) biometricView.getLayoutParams();
+    if (params == null) {
+      params = FrameLayoutFix.newParams(bioSize, bioSize);
+    } else {
+      params.width = bioSize;
+      params.height = bioSize;
+    }
+    params.setMargins(leftMargin, cy + Screen.dp(8), 0, 0);
+    biometricView.setLayoutParams(params);
   }
 
   public void initWithFeedback (boolean hasFeedback) {
@@ -92,22 +146,11 @@ public class PinInputLayout extends FrameLayoutFix implements View.OnClickListen
       }
     }
 
-    cx += buttonWidth;
+    // Bottom row: biometric (left), 0 (middle), backspace/delete (right)
+    // After the 3x3 loop, cy is already at row 3 (3 * buttonHeight).
 
-    params = FrameLayoutFix.newParams(buttonWidth, buttonHeight);
-    params.setMargins(cx, cy, 0, 0);
-
-    view = new PinButtonView(getContext());
-    view.setHasFeedback(hasFeedback);
-    view.setId(0);
-    view.setNumber(0);
-    view.setOnClickListener(this);
-    view.setLayoutParams(params);
-
-    addView(view);
-
-    cx += buttonWidth;
-
+    // Backspace — right slot
+    cx = buttonWidth * 2;
     params = FrameLayoutFix.newParams(buttonWidth, buttonHeight);
     params.setMargins(cx, cy, 0, 0);
 
@@ -120,24 +163,47 @@ public class PinInputLayout extends FrameLayoutFix implements View.OnClickListen
     view.setLayoutParams(params);
 
     addView(view);
+
+    // "0" — middle slot
+    cx = buttonWidth;
+    params = FrameLayoutFix.newParams(buttonWidth, buttonHeight);
+    params.setMargins(cx, cy, 0, 0);
+
+    view = new PinButtonView(getContext());
+    view.setHasFeedback(hasFeedback);
+    view.setId(0);
+    view.setNumber(0);
+    view.setOnClickListener(this);
+    view.setLayoutParams(params);
+
+    addView(view);
+
+    // Biometric view — left slot (cx = 0), added if already set via setBiometricView()
+    if (biometricView != null && indexOfChild(biometricView) < 0) {
+      layoutBiometricView();
+      addView(biometricView);
+    }
   }
 
   public void updateHeights () {
     buttonHeight = getButtonHeight();
     int cy = 0;
-    for (int i = 0; i < getChildCount();) {
+    int buttonCount = 0;
+    for (int i = 0; i < getChildCount(); i++) {
       View view = getChildAt(i);
-
+      if (view == biometricView) {
+        // Keep biometric view at its fixed 58dp size; don't stretch to row height.
+        continue;
+      }
       FrameLayoutFix.LayoutParams params = (FrameLayoutFix.LayoutParams) view.getLayoutParams();
       params.height = buttonHeight;
       params.topMargin = cy;
-
-      i++;
-
-      if (i % 3 == 0) {
+      buttonCount++;
+      if (buttonCount % 3 == 0) {
         cy += buttonHeight;
       }
     }
+    layoutBiometricView();
   }
 
   public int getButtonsHeight () {

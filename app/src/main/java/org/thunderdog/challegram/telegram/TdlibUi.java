@@ -107,6 +107,8 @@ import org.thunderdog.challegram.ui.ListItem;
 import org.thunderdog.challegram.ui.MainController;
 import org.thunderdog.challegram.ui.MapController;
 import org.thunderdog.challegram.ui.MapControllerFactory;
+import org.thunderdog.challegram.ui.MeowXPasscodeController;
+import org.thunderdog.challegram.ui.MeowXPrivacyController;
 import org.thunderdog.challegram.ui.MessagesController;
 import org.thunderdog.challegram.ui.PasscodeController;
 import org.thunderdog.challegram.ui.PasscodeSetupController;
@@ -135,6 +137,7 @@ import org.thunderdog.challegram.ui.SettingsWebsitesController;
 import org.thunderdog.challegram.ui.ShareController;
 import org.thunderdog.challegram.ui.SimpleViewPagerController;
 import org.thunderdog.challegram.ui.camera.CameraController;
+import org.thunderdog.challegram.unsorted.MeowXPrivacy;
 import org.thunderdog.challegram.unsorted.Passcode;
 import org.thunderdog.challegram.unsorted.Settings;
 import org.thunderdog.challegram.util.CustomTypefaceSpan;
@@ -5587,6 +5590,12 @@ public class TdlibUi extends Handler {
       icons.append(isArchived ? R.drawable.baseline_unarchive_24 : R.drawable.baseline_archive_24);
     }
 
+    boolean isHidden = MeowXPrivacy.instance().isChatHidden(chatId);
+    ids.append(isHidden ? R.id.btn_unhideChat : R.id.btn_hideChat);
+    strings.append(isHidden ? R.string.UnhideChat : R.string.HideChat);
+    colors.append(ViewController.OptionColor.NORMAL);
+    icons.append(isHidden ? R.drawable.baseline_visibility_24 : R.drawable.baseline_eye_off_24);
+
     if (Settings.instance().chatFoldersEnabled()) {
       if (TD.isChatListMain(chatList) || TD.isChatListArchive(chatList)) {
         ids.append(R.id.btn_addChatToFolder);
@@ -6033,6 +6042,48 @@ public class TdlibUi extends Handler {
         }
       }));
       return true;
+    } else if (actionId == R.id.btn_hideChat || actionId == R.id.btn_unhideChat) {
+      boolean hide = actionId == R.id.btn_hideChat;
+      MeowXPrivacy privacy = MeowXPrivacy.instance();
+      // Unhiding a chat requires the MeowX passcode (unless session already unlocked)
+      if (!hide && privacy.isChatHidden(chatId) && !privacy.isSessionUnlocked()) {
+        MeowXPasscodeController c = new MeowXPasscodeController(context.context(), context.tdlib());
+        MeowXPasscodeController.Args args = new MeowXPasscodeController.Args();
+        args.mode = MeowXPasscodeController.MODE_UNLOCK;
+        args.biometricsEnabled = privacy.isBiometricsEnabled();
+        args.onUnlocked = new Runnable() {
+          @Override
+          public void run () {
+            privacy.beginSuppression();
+            if (privacy.isShowHiddenChats()) {
+              privacy.setShowHiddenChats(false);
+            }
+            privacy.setChatHidden(chatId, false);
+            privacy.endSuppression();
+          }
+        };
+        c.setArguments(args);
+        UI.post(() -> {
+          if (!context.navigateTo(c)) {
+            UI.post(() -> context.navigateTo(c), 350L);
+          }
+        }, 350L);
+        return true;
+      }
+      // If we're unveiling hidden chats, turn unveil off before hiding a new chat
+      // so it actually disappears from the list.
+      if (hide && privacy.isShowHiddenChats()) {
+        privacy.beginSuppression();
+        privacy.setShowHiddenChats(false);
+        privacy.setChatHidden(chatId, hide);
+        privacy.endSuppression();
+      } else {
+        privacy.setChatHidden(chatId, hide);
+      }
+      if (after != null) {
+        after.run();
+      }
+      return true;
     } else if (actionId == R.id.btn_markChatAsRead) {
       if (messageThread != null) {
         tdlib.markChatAsRead(messageThread.getChatId(), source, false, after);
@@ -6153,6 +6204,11 @@ public class TdlibUi extends Handler {
         ids.append(R.id.btn_removeChatFromListOrClearHistory);
         strings.append(R.string.Delete);
         icons.append(R.drawable.baseline_delete_24);
+
+        boolean isHidden = MeowXPrivacy.instance().isChatHidden(chatId);
+        ids.append(isHidden ? R.id.btn_unhideChat : R.id.btn_hideChat);
+        strings.append(isHidden ? R.string.UnhideChat : R.string.HideChat);
+        icons.append(isHidden ? R.drawable.baseline_visibility_24 : R.drawable.baseline_eye_off_24);
       } else if (position != null && position.source instanceof TdApi.ChatSourcePublicServiceAnnouncement) {
         ids.append(R.id.btn_removePsaChatFromList);
         strings.append(R.string.PsaHide);

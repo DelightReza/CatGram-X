@@ -40,6 +40,7 @@ import org.thunderdog.challegram.loader.ImageReader;
 import org.thunderdog.challegram.theme.ColorId;
 import org.thunderdog.challegram.tool.Screen;
 import org.thunderdog.challegram.unsorted.AppContext;
+import org.thunderdog.challegram.unsorted.MeowXPrivacy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -321,7 +322,24 @@ public class TdlibNotification implements Comparable<TdlibNotification> {
     return Integer.compare(id, o.id);
   }
 
+  /**
+   * MeowX Privacy: when "Hide Hidden Message Notification" is ON and the chat
+   * is hidden, return a generic "You have a new message" instead of the actual
+   * message content. Returns null when normal content should be used.
+   */
+  private CharSequence getMeowXHiddenContent (boolean isEdited, boolean isEditedVisible) {
+    MeowXPrivacy privacy = MeowXPrivacy.instance();
+    if (privacy.isEnabled() && privacy.isChatHidden(group.getChatId()) && privacy.isShowHiddenMessageNotification()) {
+      return wrapEdited(Lang.getString(R.string.YouHaveNewMessage), isEdited, isEditedVisible);
+    }
+    return null;
+  }
+
   public CharSequence getTextRepresentation (Tdlib tdlib, boolean onlyPinned, boolean allowContent, List<TdlibNotification> mergedList, boolean isEdited, boolean isEditedVisible, @Nullable boolean[] hasCustomText) {
+    CharSequence meowXHidden = getMeowXHiddenContent(isEdited, isEditedVisible);
+    if (meowXHidden != null) {
+      return meowXHidden;
+    }
     List<TdApi.Message> messages = new ArrayList<>(mergedList.size());
     boolean isForward = false;
     for (TdlibNotification notification : mergedList) {
@@ -348,6 +366,10 @@ public class TdlibNotification implements Comparable<TdlibNotification> {
   }
 
   public CharSequence getTextRepresentation (Tdlib tdlib, boolean onlyPinned, boolean allowContent, @Nullable boolean[] hasCustomText) {
+    CharSequence meowXHidden = getMeowXHiddenContent(false, false);
+    if (meowXHidden != null) {
+      return meowXHidden;
+    }
     switch (notification.type.getConstructor()) {
       case TdApi.NotificationTypeNewMessage.CONSTRUCTOR: {
         TdApi.Message message = ((TdApi.NotificationTypeNewMessage) notification.type).message;

@@ -61,6 +61,7 @@ import org.thunderdog.challegram.tool.DrawAlgorithms;
 import org.thunderdog.challegram.tool.Intents;
 import org.thunderdog.challegram.tool.Strings;
 import org.thunderdog.challegram.unsorted.AppContext;
+import org.thunderdog.challegram.unsorted.MeowXPrivacy;
 import org.thunderdog.challegram.unsorted.Passcode;
 import org.thunderdog.challegram.unsorted.Settings;
 import org.thunderdog.challegram.util.text.Letters;
@@ -113,13 +114,19 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
     if (USE_GROUPS) {
       if (specificGroupId != 0) {
         TdlibNotificationGroup group = helper.findGroup(specificGroupId);
-        if (group != null && displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
-          categories.put(group.getCategory(), 1);
+        if (group != null) {
+          if (!helper.canNotify(group.getChatId())) {
+            manager.cancel(helper.tag(group.getCategory()), helper.getNotificationIdForGroup(group.getId()));
+          } else if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
+            categories.put(group.getCategory(), 1);
+          }
         }
       } else if (specificChatId != 0) {
         for (TdlibNotificationGroup group : helper) {
           if (group.getChatId() == specificChatId) {
-            if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
+            if (!helper.canNotify(group.getChatId())) {
+              manager.cancel(helper.tag(group.getCategory()), helper.getNotificationIdForGroup(group.getId()));
+            } else if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
               categories.put(group.getCategory(), 1);
             }
           }
@@ -142,14 +149,18 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
               throw Td.unsupported(scope);
           }
           if (matches) {
-            if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
+            if (!helper.canNotify(group.getChatId())) {
+              manager.cancel(helper.tag(group.getCategory()), helper.getNotificationIdForGroup(group.getId()));
+            } else if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
               categories.put(group.getCategory(), 1);
             }
           }
         }
       } else {
         for (TdlibNotificationGroup group : helper) {
-          if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
+          if (!helper.canNotify(group.getChatId())) {
+            manager.cancel(helper.tag(group.getCategory()), helper.getNotificationIdForGroup(group.getId()));
+          } else if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
             categories.put(group.getCategory(), 1);
           }
         }
@@ -265,6 +276,9 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
     }
 
     final long chatId = group.getChatId();
+    // MeowX Privacy: mask sender name and profile pic when the chat is hidden and
+    // "Mask Hidden Chat Notification" is on — show a generic notification instead.
+    final boolean meowXMasked = isMeowXMasked(tdlib, chatId);
     final TdApi.Chat chat = tdlib.chatSync(chatId, CHAT_MAX_DELAY);
     if (chat == null) {
       TDLib.Tag.notifications( "Doing nothing with the notification for chat %d, because it is no longer accessible");
@@ -487,8 +501,12 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
 
       Person p = buildPerson(this.context, chat, mergedList.get(0), onlyScheduled, onlySilent, !isRebuild);
       final Person person;
-
-      if (p.getKey() != null && chat != null && p.getKey().equals(Long.toString(chat.id))) {
+      if (meowXMasked) {
+        // Hidden chat: generic person, no sender name, no profile icon.
+        person = new Person.Builder()
+          .setName(Lang.getString(R.string.User))
+          .build();
+      } else if (p.getKey() != null && chat != null && p.getKey().equals(Long.toString(chat.id))) {
         person = p.toBuilder().setName(visualChatTitle).build();
       } else {
         person = p;
@@ -499,7 +517,11 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
         final CharSequence messageText;
         if (needPreview) {
           CharSequence content = notification.getTextRepresentation(tdlib, group.isMention() && onlyPinned, true, hasCustomText);
-          messageText = Config.USE_GROUP_NAMES || tdlib.isUserChat(chat) || tdlib.isChannelChat(chat) ? content : Lang.getString(R.string.format_notificationContentGroup, notification.findSenderName(), content);
+          if (meowXMasked) {
+            messageText = content;
+          } else {
+            messageText = Config.USE_GROUP_NAMES || tdlib.isUserChat(chat) || tdlib.isChannelChat(chat) ? content : Lang.getString(R.string.format_notificationContentGroup, notification.findSenderName(), content);
+          }
         } else {
           messageText = Lang.getString(R.string.YouHaveNewMessage);
         }
@@ -616,7 +638,7 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
       style = messagingStyle;
     }
     final String textContent = textBuilder.toString();
-    final CharSequence tickerText = getTickerText(tdlib, helper, allowPreview, chat, lastNotification, true, group.singleSenderId() != 0, hasCustomText);
+    final CharSequence tickerText = getTickerText(tdlib, helper, allowPreview, chat, lastNotification, true, group.singleSenderId() != 0, hasCustomText, meowXMasked);
 
     final PendingIntent contentIntent = TdlibNotificationUtils.newIntent(
       notificationId,
@@ -647,7 +669,7 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
     }
 
     builder
-      .setContentTitle(visualChatTitle)
+      .setContentTitle(meowXMasked ? Lang.getString(R.string.User) : visualChatTitle)
       .setSmallIcon(smallIcon(helper, group))
       .setContentText(textContent)
       .setTicker(tickerText)
@@ -698,10 +720,13 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
     styleNotification(tdlib, builder, chatId, chat, allowPreview);
 
     boolean hasIcon = false;
-    final Bitmap bitmap = TdlibNotificationUtils.buildLargeIcon(tdlib, chat, !isRebuild);
-    if (U.isValidBitmap(bitmap)) {
-      builder.setLargeIcon(bitmap);
-      hasIcon = true;
+    Bitmap bitmap = null;
+    if (!meowXMasked) {
+      bitmap = TdlibNotificationUtils.buildLargeIcon(tdlib, chat, !isRebuild);
+      if (U.isValidBitmap(bitmap)) {
+        builder.setLargeIcon(bitmap);
+        hasIcon = true;
+      }
     }
 
     if (isSummary && settings != null) {
@@ -715,15 +740,17 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
     }
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-      rShortcutId = createShortcut(
-        builder,
-        context,
-        group,
-        visualChatTitle,
-        chatId,
-        channelId,
-        bitmap
-      );
+      if (!meowXMasked) {
+        rShortcutId = createShortcut(
+          builder,
+          context,
+          group,
+          visualChatTitle,
+          chatId,
+          channelId,
+          bitmap
+        );
+      }
     }
 
     int state;
@@ -1151,6 +1178,9 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
     long singleChatId = helper.findSingleChatId();
     long singleTargetMessageId = singleChatId != 0 ? helper.findSingleMessageId(singleChatId) : 0;
     long chatId = singleChatId != 0 ? singleChatId : lastNotification.group().getChatId();
+    // MeowX Privacy: mask sender name and profile pic when the chat is hidden and
+    // "Mask Hidden Chat Notification" is on.
+    final boolean meowXMasked = isMeowXMasked(tdlib, chatId);
     TdApi.Chat chat = tdlib.chatSync(chatId, CHAT_MAX_DELAY);
     if (chat == null) {
       TDLib.Tag.notifications("Not displaying notification, because chat is inaccessible: %d", chatId);
@@ -1218,9 +1248,11 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
       b.setDeleteIntent(TdlibNotificationUtils.newBroadcastIntent(notificationId, hideIntent));
 
       if (displayingChatsCount == 1) {
-        Bitmap bitmap = TdlibNotificationUtils.buildLargeIcon(tdlib, chat, !isRebuild);
-        if (U.isValidBitmap(bitmap)) {
-          b.setLargeIcon(bitmap);
+        if (!meowXMasked) {
+          Bitmap bitmap = TdlibNotificationUtils.buildLargeIcon(tdlib, chat, !isRebuild);
+          if (U.isValidBitmap(bitmap)) {
+            b.setLargeIcon(bitmap);
+          }
         }
       }
 
@@ -1228,34 +1260,39 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
       String contentTitle;
 
       if (displayingChatsCount == 1) {
-        contentTitle = null;
+        if (meowXMasked) {
+          // Hidden chat: generic title, no sender name.
+          contentTitle = Lang.getString(R.string.User);
+        } else {
+          contentTitle = null;
 
-        if (ChatId.isUserChat(chat.id)) {
-          singleSender = true;
-        } else if (ChatId.isBasicGroup(chat.id) || TD.isSupergroup(chat.type)) {
-          String singleSenderName = null;
-          TdlibNotification prevNotification = null;
-          for (TdlibNotification notification : notifications) {
-            if (prevNotification != null && !prevNotification.isSameSender(notification)) {
-              singleSenderName = null;
-              break;
-            }
-            singleSenderName = notification.findSenderName();
-            prevNotification = notification;
-          }
-          if (!StringUtils.isEmpty(singleSenderName)) {
+          if (ChatId.isUserChat(chat.id)) {
             singleSender = true;
-            contentTitle = Lang.getString(R.string.format_notificationGroupSender, singleSenderName, chat.title);
+          } else if (ChatId.isBasicGroup(chat.id) || TD.isSupergroup(chat.type)) {
+            String singleSenderName = null;
+            TdlibNotification prevNotification = null;
+            for (TdlibNotification notification : notifications) {
+              if (prevNotification != null && !prevNotification.isSameSender(notification)) {
+                singleSenderName = null;
+                break;
+              }
+              singleSenderName = notification.findSenderName();
+              prevNotification = notification;
+            }
+            if (!StringUtils.isEmpty(singleSenderName)) {
+              singleSender = true;
+              contentTitle = Lang.getString(R.string.format_notificationGroupSender, singleSenderName, chat.title);
+            }
           }
-        }
-        if (contentTitle == null) {
-          contentTitle = chat.title;
+          if (contentTitle == null) {
+            contentTitle = chat.title;
+          }
         }
       } else {
         contentTitle = BuildConfig.PROJECT_NAME;
       }
       String commonText = Lang.getUnreadBadge(displayingMessageCount, displayingChatsCount);
-      CharSequence tickerText = getTickerText(tdlib, helper, allowPreview, chat, lastNotification, true, singleSender, hasCustomText);
+      CharSequence tickerText = getTickerText(tdlib, helper, allowPreview, chat, lastNotification, true, singleSender, hasCustomText, meowXMasked);
 
       b.setContentTitle(contentTitle);
       b.setTicker(tickerText);
@@ -1277,11 +1314,19 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
             } else {
               preview = Lang.getString(R.string.YouHaveNewMessage);
             }
-            addMessage(style, preview, buildPerson(tdlib.notifications(), chat, notification, onlyScheduled, onlySilent, !isRebuild), chat, notification, MEDIA_LOAD_TIMEOUT, isRebuild, !onlyScheduled && notification.isScheduled(), !onlySilent && notification.isVisuallySilent(), onlyPinned);
+            Person messagePerson;
+            if (meowXMasked) {
+              messagePerson = new Person.Builder()
+                .setName(Lang.getString(R.string.User))
+                .build();
+            } else {
+              messagePerson = buildPerson(tdlib.notifications(), chat, notification, onlyScheduled, onlySilent, !isRebuild);
+            }
+            addMessage(style, preview, messagePerson, chat, notification, MEDIA_LOAD_TIMEOUT, isRebuild, !onlyScheduled && notification.isScheduled(), !onlySilent && notification.isVisuallySilent(), onlyPinned);
           }
           b.setStyle(style);
         } else {
-          b.setContentText(getTickerText(tdlib, helper, allowPreview, chat, lastNotification, false, singleSender, hasCustomText));
+          b.setContentText(getTickerText(tdlib, helper, allowPreview, chat, lastNotification, false, singleSender, hasCustomText, meowXMasked));
         }
       } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
         NotificationCompat.InboxStyle style;
@@ -1297,7 +1342,8 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
             notification,
             !singleSender,
             singleSender,
-            hasCustomText
+            hasCustomText,
+            meowXMasked
           ));
         }
         boolean multi = tdlib.context().isMultiUser();
@@ -1332,8 +1378,19 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
     return b;
   }
 
-  private static CharSequence getTickerText (Tdlib tdlib, TdlibNotificationHelper helper, boolean allowPreview, TdApi.Chat chat, TdlibNotification notification, boolean needPrefix, boolean singleSender, @Nullable boolean[] hasCustomText) {
+  // MeowX Privacy: when a chat is hidden and "Mask Hidden Chat Notification" is on,
+  // notifications should show a generic title/text with no sender name and no profile icon.
+  private static boolean isMeowXMasked (Tdlib tdlib, long chatId) {
+    MeowXPrivacy privacy = MeowXPrivacy.instance();
+    return privacy.isEnabled() && privacy.isChatHidden(chatId) && privacy.isShowHiddenMessageNotification();
+  }
+
+  private static CharSequence getTickerText (Tdlib tdlib, TdlibNotificationHelper helper, boolean allowPreview, TdApi.Chat chat, TdlibNotification notification, boolean needPrefix, boolean singleSender, @Nullable boolean[] hasCustomText, boolean meowXMasked) {
     if (chat == null || !allowPreview) {
+      return Lang.getString(R.string.YouHaveNewMessage);
+    }
+    if (meowXMasked) {
+      // Hidden chat: generic ticker, no sender name.
       return Lang.getString(R.string.YouHaveNewMessage);
     }
     boolean needPreview = helper.needPreview(notification.group());
