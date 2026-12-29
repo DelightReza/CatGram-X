@@ -1453,7 +1453,10 @@ public class TGChat implements TdlibStatusManager.HelperTarget, ContentPreview.R
         b.append(Lang.plural(R.string.xOtherChatTitles, remaining));
       }
       if (b.length() == 0) {
-        b.append(Lang.pluralBold(R.string.xChats, archive.totalCount()));
+        // All archived chats are hidden — show nothing in the preview
+        setTextValue("", new TextEntity[0], false);
+        setPrefix();
+        return;
       }
       setTextValue(b.toString(), !entities.isEmpty() ? entities.toArray(new TextEntity[0]) : null, false);
       setPrefix();
