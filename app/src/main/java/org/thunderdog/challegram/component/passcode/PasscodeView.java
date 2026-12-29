@@ -66,6 +66,7 @@ public class PasscodeView extends View {
   private int state;
   private int mode;
   private String text;
+  private String customTitle;
 
   private Callback callback;
 
@@ -101,6 +102,7 @@ public class PasscodeView extends View {
   public void setMode (int mode) {
     if (this.mode != mode) {
       this.mode = mode;
+      customTitle = null;
       updateText();
       layoutLine();
       buildLayout();
@@ -116,9 +118,22 @@ public class PasscodeView extends View {
     }
   }
 
+  /**
+   * Override the title text shown in the passcode view. When set, takes
+   * precedence over {@link Passcode#getActionName(int, int, boolean, int)}.
+   * Pass {@code null} to clear the override and fall back to the default.
+   */
+  public void setCustomTitle (@Nullable String title) {
+    if (customTitle == null ? title != null : !customTitle.equals(title)) {
+      this.customTitle = title;
+      updateTextAndInvalidate();
+    }
+  }
+
   public void setState (int state) {
     if (this.state != state) {
       this.state = state;
+      customTitle = null;
       updateText();
       invalidate();
       if (state == Passcode.STATE_CONFIRM) {
@@ -285,6 +300,8 @@ public class PasscodeView extends View {
     isBlocked = seconds > 0;
     if (isBlocked) {
       text = Lang.getString(R.string.format_PasscodeTooManyAttempts, Lang.plural(R.string.TryAgainSeconds, seconds));
+    } else if (customTitle != null) {
+      text = customTitle;
     } else {
       text = Passcode.getActionName(mode, state, true, extraData);
     }

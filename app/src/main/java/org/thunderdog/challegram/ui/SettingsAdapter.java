@@ -35,6 +35,7 @@ import androidx.collection.SparseArrayCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.drinkless.tdlib.TdApi;
 import org.thunderdog.challegram.U;
 import org.thunderdog.challegram.charts.BaseChartView;
 import org.thunderdog.challegram.charts.Chart;
@@ -1689,6 +1690,9 @@ public class SettingsAdapter extends RecyclerView.Adapter<SettingHolder> impleme
             if (item.getData() instanceof TdlibAccount) {
               TdlibAccount account = (TdlibAccount) item.getData();
               avatarView.setUser(account);
+            } else if (item.getData() instanceof TdApi.Chat) {
+              TdApi.Chat chat = (TdApi.Chat) item.getData();
+              avatarView.setChat(tdlib, chat);
             } else {
               Tdlib tdlib = this.tdlib;
               if (item.getData() instanceof Tdlib) {

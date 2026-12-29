@@ -64,6 +64,7 @@ import org.thunderdog.challegram.telegram.TdlibSettingsManager;
 import org.thunderdog.challegram.telegram.TdlibUi;
 import org.thunderdog.challegram.theme.ColorId;
 import org.thunderdog.challegram.theme.Theme;
+import org.thunderdog.challegram.ui.MeowXPasscodeController;
 import org.thunderdog.challegram.tool.Intents;
 import org.thunderdog.challegram.tool.Screen;
 import org.thunderdog.challegram.tool.Strings;
@@ -82,6 +83,8 @@ import org.thunderdog.challegram.ui.MessagesController;
 import org.thunderdog.challegram.ui.PasscodeController;
 import org.thunderdog.challegram.ui.PasswordController;
 import org.thunderdog.challegram.ui.PhoneController;
+import org.thunderdog.challegram.ui.MeowXPrivacyController;
+import org.thunderdog.challegram.unsorted.MeowXPrivacy;
 import org.thunderdog.challegram.ui.PlaybackController;
 import org.thunderdog.challegram.ui.PrivacyExceptionController;
 import org.thunderdog.challegram.ui.ProfileController;
@@ -847,7 +850,36 @@ public class MainActivity extends BaseActivity implements GlobalAccountListener,
       }
       long messageId = intent.getLongExtra("message_id", 0);
       if (accountId != TdlibAccount.NO_ID && chatId != 0) {
-        openMessagesController(accountId, chatId, messageId);
+        // MeowX Privacy: opening a hidden chat straight from a notification
+        // must not bypass the MeowX passcode/biometric gate (the chat-list
+        // path in ChatsController.openChat gates it). Require unlock first;
+        // tapping while suppressed never produces a notification anyway.
+        final int fa = accountId;
+        final long fc = chatId;
+        final long fm = messageId;
+        final Tdlib tdlib = TdlibManager.instanceForAccountId(fa).account(fa).tdlib();
+        tdlib.awaitInitialization(() -> {
+          handler.post(() -> {
+            MeowXPrivacy privacy = MeowXPrivacy.instance();
+            TdApi.Chat chat = tdlib.chat(fc);
+            if (chat != null && privacy.isEnabled() && privacy.isChatHidden(chat.id) && !privacy.isSessionUnlocked()) {
+              MeowXPasscodeController c = new MeowXPasscodeController(this, tdlib);
+              MeowXPasscodeController.Args args = new MeowXPasscodeController.Args();
+              args.mode = MeowXPasscodeController.MODE_UNLOCK;
+              args.biometricsEnabled = privacy.isBiometricsEnabled();
+              args.onUnlocked = new Runnable() {
+                @Override
+                public void run() {
+                  openMessagesController(fa, fc, fm);
+                }
+              };
+              c.setArguments(args);
+              navigation.navigateTo(c);
+              return;
+            }
+            openMessagesController(fa, fc, fm);
+          });
+        });
         return true;
       } else {
         Log.e("Cannot open chat, no information found: %s", intent);
@@ -1374,6 +1406,8 @@ public class MainActivity extends BaseActivity implements GlobalAccountListener,
       restore = new EditChatFolderInviteLinkController(context, tdlib);
     } else if (id == R.id.controller_bug_killer) {
       restore = new SettingsBugController(context, tdlib);
+    } else if (id == R.id.controller_meowx_privacy) {
+      restore = new MeowXPrivacyController(context, tdlib);
     } else {
       return null;
     }
@@ -1747,6 +1781,7 @@ public class MainActivity extends BaseActivity implements GlobalAccountListener,
   public void onPause () {
     super.onPause();
     Log.i("MainActivity.onPause");
+    MeowXPrivacy.instance().onAppPaused();
     /*if (BuildConfig.DEBUG && Settings.instance().getNewSetting(Settings.SETTING_FLAG_FOREGROUND_SERVICE_ENABLED)) {
       tdlib.ui().postDelayed(() -> {
         ForegroundService.startForegroundTask(this,
@@ -1770,6 +1805,7 @@ public class MainActivity extends BaseActivity implements GlobalAccountListener,
     CallProblems.refresh(tdlib);
     super.onResume();
     Log.i("MainActivity.onResume");
+    MeowXPrivacy.instance().onAppResumed();
     if (pendingAnswerIntent != null) {
       Intent intent = pendingAnswerIntent;
       pendingAnswerIntent = null;

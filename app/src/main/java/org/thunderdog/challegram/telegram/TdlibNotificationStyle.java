@@ -113,13 +113,19 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
     if (USE_GROUPS) {
       if (specificGroupId != 0) {
         TdlibNotificationGroup group = helper.findGroup(specificGroupId);
-        if (group != null && displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
-          categories.put(group.getCategory(), 1);
+        if (group != null) {
+          if (!helper.canNotify(group.getChatId())) {
+            manager.cancel(helper.tag(group.getCategory()), helper.getNotificationIdForGroup(group.getId()));
+          } else if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
+            categories.put(group.getCategory(), 1);
+          }
         }
       } else if (specificChatId != 0) {
         for (TdlibNotificationGroup group : helper) {
           if (group.getChatId() == specificChatId) {
-            if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
+            if (!helper.canNotify(group.getChatId())) {
+              manager.cancel(helper.tag(group.getCategory()), helper.getNotificationIdForGroup(group.getId()));
+            } else if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
               categories.put(group.getCategory(), 1);
             }
           }
@@ -142,14 +148,18 @@ public class TdlibNotificationStyle implements TdlibNotificationStyleDelegate, F
               throw Td.unsupported(scope);
           }
           if (matches) {
-            if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
+            if (!helper.canNotify(group.getChatId())) {
+              manager.cancel(helper.tag(group.getCategory()), helper.getNotificationIdForGroup(group.getId()));
+            } else if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
               categories.put(group.getCategory(), 1);
             }
           }
         }
       } else {
         for (TdlibNotificationGroup group : helper) {
-          if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
+          if (!helper.canNotify(group.getChatId())) {
+            manager.cancel(helper.tag(group.getCategory()), helper.getNotificationIdForGroup(group.getId()));
+          } else if (displayChildNotification(manager, context, helper, badgeCount, allowPreview, group, null, true) != DISPLAY_STATE_FAIL) {
             categories.put(group.getCategory(), 1);
           }
         }

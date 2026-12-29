@@ -7,6 +7,11 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *
@@ -16,6 +21,7 @@ package org.thunderdog.challegram.component.passcode;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 
@@ -24,24 +30,25 @@ import org.thunderdog.challegram.U;
 import org.thunderdog.challegram.theme.ColorId;
 import org.thunderdog.challegram.theme.Theme;
 import org.thunderdog.challegram.tool.Drawables;
-import org.thunderdog.challegram.tool.Paints;
+import org.thunderdog.challegram.tool.Fonts;
 import org.thunderdog.challegram.tool.PorterDuffPaint;
 import org.thunderdog.challegram.tool.Screen;
 import org.thunderdog.challegram.tool.Views;
 
 public class PinButtonView extends View {
-  // private static Paint bigPaint;
-  // private static Paint smallPaint;
-
   private int number;
   private Drawable icon;
 
   private static final float TEXT_SIZE_BIG = 34f;
-  private static final float TEXT_SIZE_SMALL = 11f;
+
+  /** Own paint instance with a slightly lighter weight (Roboto Medium via sans-serif-light). */
+  private final Paint digitPaint;
 
   public PinButtonView (Context context) {
     super(context);
     Views.setClickable(this);
+    digitPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+    digitPaint.setTypeface(Fonts.getRobotoMedium());
   }
 
   public void setHasFeedback (boolean has) {
@@ -92,7 +99,6 @@ public class PinButtonView extends View {
     }
   }
 
-  private float smallLeft, smallTop;
   private float bigLeft, bigTop;
 
   private void buildLayout () {
@@ -102,24 +108,26 @@ public class PinButtonView extends View {
     float centerX = totalWidth * .5f;
     float centerY = totalHeight * .5f;
 
+    digitPaint.setTextSize(Screen.dpf(TEXT_SIZE_BIG));
+
     if (number == -1) {
       if (icon == null) {
         icon = Drawables.get(getResources(), R.drawable.baseline_backspace_24);
       }
-
+      // Center the backspace icon both ways, no upward offset.
       bigLeft = centerX - icon.getMinimumWidth() * .5f;
-      bigTop = centerY - icon.getMinimumHeight() * .5f - Screen.dp(10f);
-
+      bigTop = centerY - icon.getMinimumHeight() * .5f;
       return;
     }
 
-    smallLeft = centerX - U.measureText(getCodes(), Paints.getRegularTextPaint(TEXT_SIZE_SMALL)) * .5f;
-    bigLeft = centerX - U.measureText(getNumber(), Paints.getRegularTextPaint(TEXT_SIZE_BIG)) * .5f;
+    // Center the digit horizontally.
+    String digit = getNumber();
+    bigLeft = centerX - U.measureText(digit, digitPaint) * .5f;
 
-    float offset = 22f;
-
-    bigTop = centerY - Screen.dp(20f - offset);
-    smallTop = centerY - Screen.dp(-offset);
+    // Center the digit vertically using font metrics so the cap height sits
+    // in the middle of the button regardless of ascender/descender.
+    Paint.FontMetricsInt fmi = digitPaint.getFontMetricsInt();
+    bigTop = centerY - (fmi.bottom + fmi.top) / 2.0f;
   }
 
   @Override
@@ -127,8 +135,8 @@ public class PinButtonView extends View {
     if (number == -1) {
       Drawables.draw(c, icon, bigLeft, bigTop, PorterDuffPaint.get(ColorId.passcodeText));
     } else {
-      c.drawText(getNumber(), bigLeft, bigTop, Paints.getRegularTextPaint(TEXT_SIZE_BIG, Theme.getColor(ColorId.passcodeText)));
-      c.drawText(getCodes(), smallLeft, smallTop, Paints.getRegularTextPaint(TEXT_SIZE_SMALL, Theme.passcodeSubtitleColor()));
+      digitPaint.setColor(Theme.getColor(ColorId.passcodeText));
+      c.drawText(getNumber(), bigLeft, bigTop, digitPaint);
     }
   }
 }

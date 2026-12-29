@@ -110,6 +110,12 @@ public class OverlayButtonWrap extends FrameLayoutFix implements View.OnClickLis
     button.setCrossColorId(overlayColorId, overlayIconColorId);
     button.setId(id);
     button.setOnClickListener(this);
+    button.setOnLongClickListener(v -> {
+      if (callback != null) {
+        return callback.onOverlayButtonLongClick(id, v);
+      }
+      return false;
+    });
     button.setLayoutParams(params);
     parent.addThemeInvalidateListener(button);
 
@@ -522,5 +528,6 @@ public class OverlayButtonWrap extends FrameLayoutFix implements View.OnClickLis
 
   public interface Callback {
     boolean onOverlayButtonClick (int id, View view);
+    boolean onOverlayButtonLongClick (int id, View view);
   }
 }

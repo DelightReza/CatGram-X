@@ -72,6 +72,12 @@ public class ChatsAdapter extends RecyclerView.Adapter<ChatsViewHolder> {
     return chats;
   }
 
+  public void clear () {
+    chats.clear();
+    presentChatIds.clear();
+    notifyDataSetChanged();
+  }
+
   public void setTotalRes (@StringRes int totalRes) {
     this.totalRes = totalRes;
   }
@@ -656,10 +662,18 @@ public class ChatsAdapter extends RecyclerView.Adapter<ChatsViewHolder> {
 
   public int removeChatById (TdApi.Chat chat, int fromIndex, Tdlib.ChatChange changeInfo) {
     final int chatIndex = hasArchive ? fromIndex + 1 : fromIndex;
-    if (chatIndex != -1) {
+    if (chatIndex != -1 && chatIndex >= 0 && chatIndex < chats.size()) {
       TGChat removedChat = removeChat(chatIndex);
-      if (removedChat.getChatId() != chat.id)
-        throw new IllegalStateException();
+      if (removedChat.getChatId() != chat.id) {
+        // TDLib's fromIndex can be stale — it may point to a different chat than
+        // the one being removed (e.g. after hidden-chat filtering or concurrent
+        // list mutations). Find the chat by ID instead.
+        int indexById = indexOfChat(chat.id);
+        if (indexById == -1) {
+          return 0;
+        }
+        removedChat = removeChat(indexById);
+      }
 
       TGChat prevChat = getChatAt(chatIndex - 1);
       TGChat nextChat = getChatAt(chatIndex);
@@ -683,6 +697,9 @@ public class ChatsAdapter extends RecyclerView.Adapter<ChatsViewHolder> {
       fromIndex++;
       toIndex++;
     }
+    if (fromIndex < 0 || fromIndex >= chats.size()) {
+      return 0;
+    }
     parsedChat = chats.remove(fromIndex);
 
     boolean invalidateDecorations = changeInfo.metadataChanged() ||
@@ -693,6 +710,11 @@ public class ChatsAdapter extends RecyclerView.Adapter<ChatsViewHolder> {
 
     parsedChat.updateChatPosition(chat.id, changeInfo.position, changeInfo.sourceChanged(), changeInfo.pinStateChanged());
 
+    if (toIndex < 0) {
+      toIndex = 0;
+    } else if (toIndex > chats.size()) {
+      toIndex = chats.size();
+    }
     chats.add(toIndex, parsedChat);
     if (!invalidateDecorations) {
       invalidateDecorations = needShadowDecoration(getChatAt(toIndex - 1), parsedChat) ||
@@ -711,6 +733,9 @@ public class ChatsAdapter extends RecyclerView.Adapter<ChatsViewHolder> {
   public int addChat (TdApi.Chat chat, int atIndex, Tdlib.ChatChange changeInfo) {
     TGChat newChat = new TGChat(context.getParentOrSelf(), context.chatList(), chat, false);
     int index = hasArchive ? atIndex + 1 : atIndex;
+    if (index != -1 && (index < 0 || index > chats.size())) {
+      return 0;
+    }
     newChat.makeMeasures();
     int flags = changeInfo.metadataChanged() ? ORDER_INVALIDATE_DECORATIONS : 0;
     addChat(index, newChat);
@@ -722,6 +747,9 @@ public class ChatsAdapter extends RecyclerView.Adapter<ChatsViewHolder> {
 
   public int updateChat (TdApi.Chat chat, int index, Tdlib.ChatChange changeInfo) {
     final int chatIndex = hasArchive ? index + 1 : index;
+    if (chatIndex < 0 || chatIndex >= chats.size()) {
+      return 0;
+    }
     TGChat parsedChat = chats.get(chatIndex);
     if (parsedChat.getChatId() != chat.id)
       throw new IllegalStateException();

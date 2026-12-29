@@ -349,6 +349,8 @@
   <item type="id" name="btn_unpinChat" />
   <item type="id" name="btn_archiveChat" />
   <item type="id" name="btn_unarchiveChat" />
+  <item type="id" name="btn_hideChat" />
+  <item type="id" name="btn_unhideChat" />
   <item type="id" name="btn_markChatAsRead" />
   <item type="id" name="btn_markChatAsUnread" />
   <item type="id" name="btn_markFolderAsRead" />
@@ -1470,4 +1472,19 @@
   <item type="id" name="btn_playback_speed_1_2" />
   <item type="id" name="btn_playback_speed_1_5" />
   <item type="id" name="btn_playback_speed_2_0" />
+
+  <item type="id" name="btn_meowx_privacy" />
+  <item type="id" name="btn_meowx_enable" />
+  <item type="id" name="btn_meowx_show_hidden" />
+  <item type="id" name="btn_meowx_notifications" />
+  <item type="id" name="btn_meowx_show_hidden_message_notification" />
+  <item type="id" name="btn_meowx_auto_hide" />
+  <item type="id" name="btn_meowx_set_passcode" />
+  <item type="id" name="btn_meowx_change_passcode" />
+  <item type="id" name="btn_meowx_biometrics" />
+  <item type="id" name="btn_meowx_hide_chats" />
+
+  <item type="id" name="controller_meowx_privacy" />
+  <item type="id" name="controller_meowx_passcode" />
+  <item type="id" name="controller_meowx_chat_picker" />
 </resources>

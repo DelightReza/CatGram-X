@@ -44,6 +44,7 @@ import org.thunderdog.challegram.tool.Icons;
 import org.thunderdog.challegram.tool.Paints;
 import org.thunderdog.challegram.tool.Screen;
 import org.thunderdog.challegram.tool.UI;
+import org.thunderdog.challegram.unsorted.MeowXPrivacy;
 import org.thunderdog.challegram.unsorted.Settings;
 import org.thunderdog.challegram.util.EmojiStatusHelper;
 import org.thunderdog.challegram.util.ReactionsCounterDrawable;
@@ -1421,7 +1422,19 @@ public class TGChat implements TdlibStatusManager.HelperTarget, ContentPreview.R
     if (isArchive()) {
       List<TextEntity> entities = new ArrayList<>();
       StringBuilder b = new StringBuilder();
+      // Collect non-hidden chats first so hidden chats don't leak into the
+      // archive preview or inflate the "and N others" count.
+      java.util.List<TdApi.Chat> visibleChats = new java.util.ArrayList<>();
       archive.iterate(chat -> {
+        if (!MeowXPrivacy.instance().isChatHidden(chat.id)) {
+          visibleChats.add(chat);
+        }
+      });
+      int shown = 0;
+      for (TdApi.Chat chat : visibleChats) {
+        if (shown >= ARCHIVE_PREVIEW_LIMIT) {
+          break;
+        }
         if (b.length() > 0) {
           b.append(Lang.getConcatSeparator());
         }
@@ -1432,10 +1445,13 @@ public class TGChat implements TdlibStatusManager.HelperTarget, ContentPreview.R
             .setCustomColorSet(TextColorSets.Regular.NORMAL)
           );
         }
-      }, ARCHIVE_PREVIEW_LIMIT, (remainingCount) -> {
+        shown++;
+      }
+      int remaining = visibleChats.size() - shown;
+      if (remaining > 0) {
         b.append(Lang.getConcatSeparatorLast(false));
-        b.append(Lang.plural(R.string.xOtherChatTitles, remainingCount));
-      });
+        b.append(Lang.plural(R.string.xOtherChatTitles, remaining));
+      }
       if (b.length() == 0) {
         b.append(Lang.pluralBold(R.string.xChats, archive.totalCount()));
       }

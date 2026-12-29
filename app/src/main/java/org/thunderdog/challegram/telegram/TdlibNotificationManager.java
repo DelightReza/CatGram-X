@@ -61,6 +61,7 @@ import org.thunderdog.challegram.ui.MainController;
 import org.thunderdog.challegram.ui.MessagesController;
 import org.thunderdog.challegram.unsorted.AppContext;
 import org.thunderdog.challegram.unsorted.DeviceTokenRetrieverInstance;
+import org.thunderdog.challegram.unsorted.MeowXPrivacy;
 import org.thunderdog.challegram.unsorted.Passcode;
 import org.thunderdog.challegram.unsorted.Settings;
 
@@ -594,9 +595,21 @@ public class TdlibNotificationManager implements UI.StateListener, Passcode.Lock
 
     Passcode.instance().addLockListener(this);
 
+    MeowXPrivacy.instance().addListener(meowXPrivacyListener);
+
     // FIXME?
     // tdlib.context().global().addAccountListener(this);
   }
+
+  private final MeowXPrivacy.Listener meowXPrivacyListener = new MeowXPrivacy.Listener() {
+    @Override
+    public void onMeowXPrivacyChanged () {
+      // Rebuild notifications when MeowX Privacy settings change so that
+      // notifications from newly hidden chats are suppressed and previously
+      // shown notifications are refreshed.
+      rebuildNotification();
+    }
+  };
 
   /**
    * Called from {@link org.thunderdog.challegram.service.PushProcessor} when push processing takes too long.
@@ -2943,6 +2956,7 @@ public class TdlibNotificationManager implements UI.StateListener, Passcode.Lock
   @Override
   public void onPerformUserCleanup () {
     resetNotificationSettings(true);
+    MeowXPrivacy.instance().removeListener(meowXPrivacyListener);
     if (Config.REUSE_NOTIFICATION_ICONS) {
       tdlib.context().notificationIcons().releaseAccount(tdlib.id());
     }
